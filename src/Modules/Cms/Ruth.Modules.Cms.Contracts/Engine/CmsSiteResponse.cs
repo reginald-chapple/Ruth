@@ -15,5 +15,6 @@ public sealed record CmsSiteResponse(
     bool EnablePageViews,
     bool IsActive,
     IReadOnlyList<SiteDomainResponse> Domains,
-    IReadOnlyDictionary<string, string?> AttributeValues
+    IReadOnlyDictionary<string, string?> AttributeValues,
+    CmsSiteBrandingDto? Branding = null
 );

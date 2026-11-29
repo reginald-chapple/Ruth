@@ -1,0 +1,118 @@
+@using Ruth.Modules.Cms.Contracts.Engine
+@inject ICommandDispatcher CommandDispatcher
+
+<FluentCard Padding="@Padding.All4">
+    <FluentStack Orientation="Orientation.Vertical" VerticalGap="14">
+        <div>
+            <h2>1-Click Starter Website Wizard</h2>
+            <p class="ruth-muted-text">
+                Launch a complete 6-page public website (Home, About, Events, Connect, Give, Contact) with 5 responsive layout templates, navigation bar, footer, and live module blocks in seconds.
+            </p>
+        </div>
+
+        <div class="ruth-inline-form-row">
+            <FluentTextInput @bind-Value="_siteName" Label="Organization / Site Name" />
+            <FluentTextInput @bind-Value="_siteSlug" Label="Site Slug" />
+            <FluentTextInput @bind-Value="_primaryDomain" Label="Custom Domain (optional)" />
+        </div>
+
+        <div class="ruth-inline-form-row">
+            <FluentTextInput @bind-Value="_tagline"
+                             Label="Site Tagline"
+                             Class="ruth-inline-input-wide" />
+            <FluentCheckbox @bind-Value="_serveAtRoot"
+                            Label="Serve this site as primary homepage (/)" />
+        </div>
+
+        <div>
+            <strong style="display: block; margin-bottom: 8px;">Choose Starting Theme Preset</strong>
+            <div class="ruth-theme-gallery">
+                @foreach (var theme in Themes)
+                {
+                    var isSelected = _selectedThemeSlug == theme.Slug;
+                    <div class="ruth-theme-card @(isSelected ? "ruth-theme-card-selected" : string.Empty)"
+                         @key="theme.Id">
+                        <div class="ruth-theme-swatches">
+                            <span class="ruth-theme-swatch" style="background: @GetToken(theme, "--cms-bg", "#f8fafc");"></span>
+                            <span class="ruth-theme-swatch" style="background: @GetToken(theme, "--cms-primary", "#1d4ed8");"></span>
+                            <span class="ruth-theme-swatch" style="background: @GetToken(theme, "--cms-accent", "#0ea5e9");"></span>
+                            <span class="ruth-theme-swatch" style="background: @GetToken(theme, "--cms-ink", "#0f172a");"></span>
+                        </div>
+                        <strong>@theme.Name</strong>
+                        <p class="ruth-muted-text" style="font-size: 0.82rem;">@theme.Description</p>
+                        <FluentButton Size="ButtonSize.Small"
+                                      Appearance="@(isSelected ? ButtonAppearance.Primary : ButtonAppearance.Outline)"
+                                      OnClick="@(() => _selectedThemeSlug = theme.Slug)">
+                            @(isSelected ? "Selected" : "Use Theme")
+                        </FluentButton>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="10">
+            <FluentButton Appearance="ButtonAppearance.Primary"
+                          Disabled="@_isProvisioning"
+                          Loading="@_isProvisioning"
+                          OnClick="@ProvisionAsync">
+                Launch Complete Starter Website
+            </FluentButton>
+        </FluentStack>
+    </FluentStack>
+</FluentCard>
+
+@code {
+    private string _siteName = "Community Impact Foundation";
+    private string _siteSlug = "main-site";
+    private string _primaryDomain = string.Empty;
+    private string _tagline = "Serving our neighbors with transparency, care, and measurable impact.";
+    private string _selectedThemeSlug = "civic-modern";
+    private bool _serveAtRoot = true;
+    private bool _isProvisioning;
+
+    [Parameter]
+    public IReadOnlyList<CmsThemeResponse> Themes { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<(bool Ok, string Message, Guid? CreatedSiteId)> OnProvisioned { get; set; }
+
+    private async Task ProvisionAsync()
+    {
+        _isProvisioning = true;
+        try
+        {
+            var matchedTheme = Themes.FirstOrDefault(t =>
+                string.Equals(t.Slug, _selectedThemeSlug, StringComparison.OrdinalIgnoreCase)
+            );
+            var res = await CommandDispatcher.SendAsync<
+                ProvisionStarterSiteCommand,
+                CmsSiteResponse
+            >(
+                new ProvisionStarterSiteCommand(
+                    SiteName: _siteName,
+                    Slug: _siteSlug,
+                    ThemePresetKey: _selectedThemeSlug,
+                    ThemeId: matchedTheme?.Id,
+                    PrimaryDomain: string.IsNullOrWhiteSpace(_primaryDomain) ? null : _primaryDomain,
+                    Tagline: _tagline,
+                    ServeAtRoot: _serveAtRoot
+                )
+            );
+
+            await OnProvisioned.InvokeAsync(
+                res.IsSuccess
+                    ? (true, $"Launched '{res.Value.Name}' with 6 starter pages and 5 layouts!", res.Value.Id)
+                    : (false, res.PrimaryError.Description, null)
+            );
+        }
+        finally
+        {
+            _isProvisioning = false;
+        }
+    }
+
+    private static string GetToken(CmsThemeResponse theme, string key, string fallback) =>
+        theme.CssCustomProperties.TryGetValue(key, out var val) && !string.IsNullOrWhiteSpace(val)
+            ? val
+            : fallback;
+}

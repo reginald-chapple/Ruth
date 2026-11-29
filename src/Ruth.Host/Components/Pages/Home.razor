@@ -1,4 +1,4 @@
-@page "/"
+@page "/dashboard"
 @using Ruth.Host.Middleware
 @inject IOnboardingStateReader OnboardingStateReader
 @inject NavigationManager Navigation
@@ -7,13 +7,77 @@
 <PageTitle>@BrandTitle</PageTitle>
 
 <FluentStack Orientation="Orientation.Vertical" VerticalGap="16">
-    <h1>@BrandTitle</h1>
+    <div class="ruth-page-header">
+        <div>
+            <h1>@BrandTitle</h1>
+            <p class="ruth-muted-text">
+                Use the collapsed icon rail on the left to browse modules, press <strong>⌘K / Ctrl+K</strong> for
+                Spotlight Search, or open <strong>Guide</strong> in the top bar for step-by-step help on any screen.
+            </p>
+        </div>
+    </div>
+
     <FluentCard Padding="@Padding.All4">
-        <p>Welcome to @BrandTitle. Workspace ready.</p>
+        <FluentStack Orientation="Orientation.Vertical" VerticalGap="8">
+            <h2>Getting Started</h2>
+            <p>Welcome to @BrandTitle. Choose a workflow below to start configuring your workspace.</p>
+            <div class="ruth-quickstart-grid">
+                @foreach (var card in _quickStartCards)
+                {
+                    <div class="ruth-quickstart-card" @key="card.Href">
+                        <h3>@card.Title</h3>
+                        <p class="ruth-muted-text">@card.Description</p>
+                        <a href="@card.Href" class="ruth-inline-link">@card.ActionLabel &rarr;</a>
+                    </div>
+                }
+            </div>
+        </FluentStack>
     </FluentCard>
 </FluentStack>
 
 @code {
+    private sealed record QuickStartCard(string Title, string Description, string Href, string ActionLabel);
+
+    private static readonly QuickStartCard[] _quickStartCards =
+    [
+        new(
+            "People & Households",
+            "Add members, volunteers, and donors, manage custom attributes, and clean up duplicates.",
+            "/crm/people",
+            "Open People Directory"
+        ),
+        new(
+            "Public Website & Theme Studio",
+            "Launch a multi-page public website with curated theme presets, visual section builder, live module blocks, and /go/ shortlinks.",
+            "/cms/sites",
+            "Open Site & Page Studio"
+        ),
+        new(
+            "Groups & Volunteers",
+            "Build teams and chapters, manage member placements, and coordinate volunteer shift schedules.",
+            "/groups",
+            "Open Group Explorer"
+        ),
+        new(
+            "Finance & Tax Receipts",
+            "Configure tax-deductible funds vs. program fee accounts, record batches, and issue statements.",
+            "/finance/accounts",
+            "Open Accounts & Funds"
+        ),
+        new(
+            "Events & Check-In",
+            "Publish event calendars, manage registrations and waitlists, or launch the touch check-in kiosk.",
+            "/events/calendars",
+            "Open Event Calendars"
+        ),
+        new(
+            "Compliance & Go-Live",
+            "Track IRS tax-exempt verification, Stripe Connect payout setup, and custom domain DNS records.",
+            "/admin/compliance",
+            "Open Compliance & Go-Live"
+        ),
+    ];
+
     private string BrandTitle =>
         Services.GetService<TenantWorkspaceBrandingState>()?.BrandTitle ?? "Organization Workspace";
 

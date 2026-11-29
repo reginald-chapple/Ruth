@@ -1,0 +1,40 @@
+@page "/{*CmsPath}"
+@layout RootPassthroughLayout
+@using Ruth.Host.Components.Cms
+@using Ruth.Modules.Cms.Contracts.Engine
+@inject PublicSiteSafeResolver PublicSiteResolver
+@inject NavigationManager Navigation
+
+@if (_resolvedSite is not null)
+{
+    <LayoutView Layout="typeof(CmsPublicLayout)">
+        <CmsPublicSiteShell ResolvedPage="@_resolvedSite" RouteBasePrefix="" />
+    </LayoutView>
+}
+else
+{
+    <LayoutView Layout="typeof(MainLayout)">
+        <NotFound />
+    </LayoutView>
+}
+
+@code {
+    private ResolvedCmsPageResponse? _resolvedSite;
+
+    [Parameter]
+    public string? CmsPath { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var uri = new Uri(Navigation.Uri);
+        _resolvedSite = await PublicSiteResolver.TryResolveRootOrDomainAsync(uri.Host, CmsPath);
+
+        if (_resolvedSite is null && HttpContext is not null && !HttpContext.Response.HasStarted)
+        {
+            HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
+        }
+    }
+}

@@ -15,17 +15,24 @@ public sealed partial class MainLayout : LayoutComponentBase
 
     private ErrorBoundary? _errorBoundary;
     private SpotlightSearchModal? _spotlightModal;
+    private WorkspaceGuideModal? _guideModal;
     private bool _isAuthenticated;
+    private bool _isSigningOut;
     private string? _authenticatedUserName;
 
     [Inject]
     private IJSRuntime JsRuntime { get; set; } = default!;
 
     [Inject]
+    private NavigationManager NavigationManager { get; set; } = default!;
+
+    [Inject]
     private IServiceProvider Services { get; set; } = default!;
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    internal bool IsSidebarCollapsed { get; private set; } = true;
 
     internal string BrandTitle =>
         Services.GetService<TenantWorkspaceBrandingState>()?.BrandTitle ?? "Organization Workspace";
@@ -47,6 +54,18 @@ public sealed partial class MainLayout : LayoutComponentBase
         _authenticatedUserName = state.User.Identity?.Name;
     }
 
+    /// <summary>Toggles the desktop navigation sidebar between the collapsed icon rail and expanded drawer.</summary>
+    public void ToggleSidebar()
+    {
+        IsSidebarCollapsed = !IsSidebarCollapsed;
+    }
+
+    /// <summary>Expands the navigation sidebar when a user selects a category from the collapsed icon rail.</summary>
+    public void ExpandSidebar()
+    {
+        IsSidebarCollapsed = false;
+    }
+
     /// <summary>Toggles between light and dark themes via Fluent UI v5 JS interop.</summary>
     public async Task ToggleThemeAsync()
     {
@@ -57,6 +76,36 @@ public sealed partial class MainLayout : LayoutComponentBase
     public void OpenSpotlight()
     {
         _spotlightModal?.Open();
+    }
+
+    /// <summary>Opens the context-aware interactive workspace guide.</summary>
+    public void OpenGuide()
+    {
+        _guideModal?.Open();
+    }
+
+    /// <summary>Clears the active cookie session and returns the user to the sign-in screen.</summary>
+    public async Task SignOutAsync()
+    {
+        if (_isSigningOut)
+        {
+            return;
+        }
+
+        _isSigningOut = true;
+        try
+        {
+            await using var module = await JsRuntime.InvokeAsync<IJSObjectReference>(
+                "import",
+                "/ruth-auth.js"
+            );
+            await module.InvokeVoidAsync("cookieLogout");
+            NavigationManager.NavigateTo("/login", forceLoad: true);
+        }
+        finally
+        {
+            _isSigningOut = false;
+        }
     }
 
     /// <summary>Recovers the layout error boundary after a child component failure.</summary>

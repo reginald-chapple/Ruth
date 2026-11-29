@@ -1,0 +1,69 @@
+@using Ruth.Modules.Cms.Contracts.Engine
+@implements IRuthBlock
+
+<section class="cms-card @Block.CssClass" data-block-key="@BlockKey">
+    <h3>@Heading</h3>
+    <div class="cms-contact-list">
+        @if (!string.IsNullOrWhiteSpace(Email))
+        {
+            <div><strong>Email:</strong> <a href="mailto:@Email">@Email</a></div>
+        }
+        @if (!string.IsNullOrWhiteSpace(Phone))
+        {
+            <div><strong>Phone:</strong> @Phone</div>
+        }
+        @if (!string.IsNullOrWhiteSpace(Address))
+        {
+            <div><strong>Address:</strong> @Address</div>
+        }
+        @if (!string.IsNullOrWhiteSpace(Hours))
+        {
+            <div><strong>Hours:</strong> @Hours</div>
+        }
+    </div>
+    @if (!string.IsNullOrWhiteSpace(CtaLabel))
+    {
+        var href = CmsSiteLinkBuilder.ResolveHref(CtaHref, RouteBasePrefix, IsEmbeddedPreview);
+        <a class="cms-btn cms-btn-primary @ButtonStyleClass" href="@href" style="margin-top: 8px;">
+            @CtaLabel
+        </a>
+    }
+</section>
+
+@code {
+    public string BlockKey => "cms.contact-card";
+    public string DisplayName => "Contact & Hours Card";
+    public string Category => "Design";
+    public string? Description => "Organization contact info, office hours, and action link.";
+    public bool RequiresInteractivity => false;
+
+    [Parameter]
+    public CmsBlockResponse Block { get; set; } = default!;
+
+    [Parameter]
+    public string? RouteBasePrefix { get; set; }
+
+    [Parameter]
+    public bool IsEmbeddedPreview { get; set; }
+
+    [Parameter]
+    public string ButtonStyle { get; set; } = "rounded";
+
+    private string Heading => GetSetting("Heading") ?? Block.Name;
+    private string? Email => GetSetting("Email");
+    private string? Phone => GetSetting("Phone");
+    private string? Address => GetSetting("Address");
+    private string? Hours => GetSetting("Hours");
+    private string? CtaLabel => GetSetting("CtaLabel");
+    private string? CtaHref => GetSetting("CtaHref");
+
+    private string ButtonStyleClass => ButtonStyle.ToLowerInvariant() switch
+    {
+        "pill" => "cms-btn-pill",
+        "square" => "cms-btn-square",
+        _ => string.Empty,
+    };
+
+    private string? GetSetting(string key) =>
+        Block.Settings.TryGetValue(key, out var val) && !string.IsNullOrWhiteSpace(val) ? val : null;
+}

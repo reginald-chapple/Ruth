@@ -46,7 +46,8 @@ internal static class CmsProjectionMapper
                         d.IsPrimary
                     )),
             ],
-            entity.AttributeValues
+            entity.AttributeValues,
+            SiteBrandingCodec.Read(entity.AttributeValues)
         );
     }
 

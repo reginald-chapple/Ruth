@@ -105,6 +105,49 @@ public sealed class CmsTheme : AggregateRoot<CmsThemeId>, IAuditableEntity, IHas
         return Result.Success(theme);
     }
 
+    public Result Update(
+        string name,
+        string? description,
+        IReadOnlyDictionary<string, string>? cssCustomProperties,
+        string? customCss,
+        bool isActive
+    )
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return Result.Failure(
+                CmsErrors.Validation("Theme.NameRequired", "Theme name is required.")
+            );
+        }
+
+        if (cssCustomProperties is not null)
+        {
+            var sanitizedTokens = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var (token, rawValue) in cssCustomProperties)
+            {
+                if (!CmsTextNormalizer.IsValidCssCustomPropertyName(token))
+                {
+                    return Result.Failure(
+                        CmsErrors.Validation(
+                            "Theme.TokenInvalid",
+                            $"CSS custom property '{token}' must begin with '--' and use ASCII letters, digits, '-' or '_'."
+                        )
+                    );
+                }
+
+                sanitizedTokens[token] = CmsTextNormalizer.SanitizeCssPropertyValue(rawValue);
+            }
+
+            _cssCustomProperties = sanitizedTokens;
+        }
+
+        Name = name.Trim();
+        Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        CustomCss = string.IsNullOrWhiteSpace(customCss) ? null : customCss.Trim();
+        IsActive = isActive;
+        return Result.Success();
+    }
+
     public string RenderCssBundle()
     {
         var sb = new StringBuilder();
@@ -121,11 +164,53 @@ public sealed class CmsTheme : AggregateRoot<CmsThemeId>, IAuditableEntity, IHas
         }
 
         _ = sb.Append('}');
+        AppendDarkModeOverrides(sb);
         if (!string.IsNullOrWhiteSpace(CustomCss))
         {
-            _ = sb.Append("\n\n").Append(CustomCss);
+            var safeCss = CustomCss
+                .Replace("</style>", string.Empty, StringComparison.OrdinalIgnoreCase)
+                .Replace("</style", string.Empty, StringComparison.OrdinalIgnoreCase);
+            _ = sb.Append("\n\n").Append(safeCss);
         }
 
         return sb.ToString();
+    }
+
+    private void AppendDarkModeOverrides(StringBuilder sb)
+    {
+        var darkMappings = new (string DarkToken, string TargetToken)[]
+        {
+            ("--cms-dark-bg", "--cms-bg"),
+            ("--cms-dark-surface", "--cms-surface"),
+            ("--cms-dark-surface-alt", "--cms-surface-alt"),
+            ("--cms-dark-ink", "--cms-ink"),
+            ("--cms-dark-muted", "--cms-muted"),
+            ("--cms-dark-border", "--cms-border"),
+        };
+
+        List<(string Target, string Value)> activeDark = [];
+        foreach (var (darkToken, targetToken) in darkMappings)
+        {
+            if (
+                _cssCustomProperties.TryGetValue(darkToken, out var val)
+                && !string.IsNullOrWhiteSpace(val)
+            )
+            {
+                activeDark.Add((targetToken, CmsTextNormalizer.SanitizeCssPropertyValue(val)));
+            }
+        }
+
+        if (activeDark.Count == 0)
+        {
+            return;
+        }
+
+        _ = sb.Append("\n\n[data-cms-mode=\"dark\"] {\n");
+        foreach (var (target, val) in activeDark)
+        {
+            _ = sb.Append("  ").Append(target).Append(": ").Append(val).Append(";\n");
+        }
+
+        _ = sb.Append('}');
     }
 }

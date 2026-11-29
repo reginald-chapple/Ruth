@@ -2,14 +2,14 @@
 @implements IRuthBlock
 @inject IMergeTemplateEngine MergeEngine
 
-<section class="ruth-cms-block @Block.CssClass" data-block-key="@BlockKey">
+<section class="cms-prose @Block.CssClass" data-block-key="@BlockKey">
     @if (!string.IsNullOrWhiteSpace(_renderedHtml))
     {
-        <div class="ruth-cms-html-body">@((MarkupString)_renderedHtml)</div>
+        <div>@((MarkupString)_renderedHtml)</div>
     }
     else
     {
-        <p class="ruth-cms-empty-note">No approved HTML content is published for @Block.Name yet.</p>
+        <p class="cms-empty-panel">No approved HTML content is published for @Block.Name yet.</p>
     }
 </section>
 

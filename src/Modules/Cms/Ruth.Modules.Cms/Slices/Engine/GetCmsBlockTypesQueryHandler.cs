@@ -14,6 +14,7 @@ internal sealed class GetCmsBlockTypesQueryHandler(CmsDbContext db)
         CancellationToken cancellationToken = default
     )
     {
+        await CmsTenantSeedContributor.EnsureBuiltInBlockTypesAsync(db, cancellationToken);
         var list = await db
             .BlockTypes.AsNoTracking()
             .OrderBy(static b => b.Category)

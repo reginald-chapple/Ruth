@@ -12,9 +12,13 @@ internal static class W6S1CmsEngineEndpoints
     {
         var admin = endpoints.MapGroup("/api/cms").WithTags("CMS Engine").RequireAuthorization();
         MapThemes(admin);
+        MapThemeMutations(admin);
         MapSitesAndDomains(admin);
+        MapSiteMutations(admin);
+        MapSiteDomains(admin);
         MapLayouts(admin);
         MapPages(admin);
+        MapPageMutations(admin);
         W6S1CmsBlocksAndUtilityEndpoints.Map(admin, endpoints);
         return endpoints;
     }
@@ -35,6 +39,20 @@ internal static class W6S1CmsEngineEndpoints
             .WithName("GetCmsThemes");
 
         _ = admin
+            .MapGet("/themes/presets", static async (IQueryDispatcher q, CancellationToken ct) =>
+                CmsHttpResultMapper.ToHttpResult(
+                    await q.QueryAsync<GetCmsThemePresetsQuery, IReadOnlyList<CmsThemePresetDto>>(
+                        new GetCmsThemePresetsQuery(),
+                        ct
+                    )
+                )
+            )
+            .WithName("GetCmsThemePresets");
+    }
+
+    private static void MapThemeMutations(RouteGroupBuilder admin)
+    {
+        _ = admin
             .MapPost(
                 "/themes",
                 static async (
@@ -50,6 +68,44 @@ internal static class W6S1CmsEngineEndpoints
                 }
             )
             .WithName("CreateCmsTheme");
+
+        _ = admin
+            .MapPut(
+                "/themes/{themeId:guid}",
+                static async (
+                    Guid themeId,
+                    UpdateCmsThemeCommand body,
+                    ICommandDispatcher c,
+                    CancellationToken ct
+                ) =>
+                    CmsHttpResultMapper.ToHttpResult(
+                        await c.SendAsync<UpdateCmsThemeCommand, CmsThemeResponse>(
+                            body with
+                            {
+                                ThemeId = themeId,
+                            },
+                            ct
+                        )
+                    )
+            )
+            .WithName("UpdateCmsTheme");
+
+        _ = admin
+            .MapPost(
+                "/themes/clone",
+                static async (
+                    CloneCmsThemeCommand cmd,
+                    ICommandDispatcher c,
+                    CancellationToken ct
+                ) =>
+                {
+                    var res = await c.SendAsync<CloneCmsThemeCommand, CmsThemeResponse>(cmd, ct);
+                    return res.IsSuccess
+                        ? Results.Created($"/api/cms/themes/{res.Value.Slug}.css", res.Value)
+                        : CmsHttpResultMapper.ToProblem(res.PrimaryError);
+                }
+            )
+            .WithName("CloneCmsTheme");
     }
 
     private static void MapSitesAndDomains(RouteGroupBuilder admin)
@@ -88,7 +144,54 @@ internal static class W6S1CmsEngineEndpoints
                 }
             )
             .WithName("CreateCmsSite");
+    }
 
+    private static void MapSiteMutations(RouteGroupBuilder admin)
+    {
+        _ = admin
+            .MapPost(
+                "/sites/starter",
+                static async (
+                    ProvisionStarterSiteCommand cmd,
+                    ICommandDispatcher c,
+                    CancellationToken ct
+                ) =>
+                {
+                    var res = await c.SendAsync<ProvisionStarterSiteCommand, CmsSiteResponse>(
+                        cmd,
+                        ct
+                    );
+                    return res.IsSuccess
+                        ? Results.Created($"/api/cms/sites/{res.Value.Id:D}", res.Value)
+                        : CmsHttpResultMapper.ToProblem(res.PrimaryError);
+                }
+            )
+            .WithName("ProvisionStarterCmsSite");
+
+        _ = admin
+            .MapPut(
+                "/sites/{siteId:guid}",
+                static async (
+                    Guid siteId,
+                    UpdateCmsSiteCommand body,
+                    ICommandDispatcher c,
+                    CancellationToken ct
+                ) =>
+                    CmsHttpResultMapper.ToHttpResult(
+                        await c.SendAsync<UpdateCmsSiteCommand, CmsSiteResponse>(
+                            body with
+                            {
+                                SiteId = siteId,
+                            },
+                            ct
+                        )
+                    )
+            )
+            .WithName("UpdateCmsSite");
+    }
+
+    private static void MapSiteDomains(RouteGroupBuilder admin)
+    {
         _ = admin
             .MapPost(
                 "/sites/{siteId:guid}/domains",
@@ -180,5 +283,42 @@ internal static class W6S1CmsEngineEndpoints
                 }
             )
             .WithName("CreateCmsPage");
+    }
+
+    private static void MapPageMutations(RouteGroupBuilder admin)
+    {
+        _ = admin
+            .MapPut(
+                "/pages/{pageId:guid}",
+                static async (
+                    Guid pageId,
+                    UpdateCmsPageCommand body,
+                    ICommandDispatcher c,
+                    CancellationToken ct
+                ) =>
+                    CmsHttpResultMapper.ToHttpResult(
+                        await c.SendAsync<UpdateCmsPageCommand, CmsPageResponse>(
+                            body with
+                            {
+                                PageId = pageId,
+                            },
+                            ct
+                        )
+                    )
+            )
+            .WithName("UpdateCmsPage");
+
+        _ = admin
+            .MapDelete(
+                "/pages/{pageId:guid}",
+                static async (Guid pageId, ICommandDispatcher c, CancellationToken ct) =>
+                {
+                    var res = await c.SendAsync(new DeleteCmsPageCommand(pageId), ct);
+                    return res.IsSuccess
+                        ? Results.NoContent()
+                        : CmsHttpResultMapper.ToProblem(res.PrimaryError);
+                }
+            )
+            .WithName("DeleteCmsPage");
     }
 }

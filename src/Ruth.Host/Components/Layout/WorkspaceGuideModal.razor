@@ -1,0 +1,101 @@
+@if (_isOpen)
+{
+    <div class="ruth-spotlight-backdrop"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="workspace-guide-title"
+         @onclick="@Close">
+        <div class="ruth-spotlight-dialog ruth-guide-dialog" @onclick:stopPropagation="true">
+            <FluentStack Orientation="Orientation.Vertical" VerticalGap="12">
+                <div class="ruth-page-header ruth-guide-header">
+                    <div>
+                        <h2 id="workspace-guide-title" class="ruth-guide-title">Interactive Workspace Guide</h2>
+                        <p class="ruth-muted-text ruth-guide-subtitle">
+                            Context-aware help for your current screen plus a step-by-step quick-start checklist.
+                        </p>
+                    </div>
+                    <FluentButton Appearance="ButtonAppearance.Transparent"
+                                  Title="Close guide"
+                                  aria-label="Close guide"
+                                  OnClick="@Close">
+                        Close
+                    </FluentButton>
+                </div>
+
+                <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="8" Wrap="true">
+                    <FluentButton Appearance="@(_activeTab == GuideTab.CurrentPage ? ButtonAppearance.Primary : ButtonAppearance.Outline)"
+                                  OnClick="@(() => _activeTab = GuideTab.CurrentPage)">
+                        This Page: @_currentTopic.Title
+                    </FluentButton>
+                    <FluentButton Appearance="@(_activeTab == GuideTab.Walkthrough ? ButtonAppearance.Primary : ButtonAppearance.Outline)"
+                                  OnClick="@(() => _activeTab = GuideTab.Walkthrough)">
+                        Quick-Start Checklist (@_completedSteps.Count/@WorkspaceGuideCatalog.WalkthroughSteps.Count)
+                    </FluentButton>
+                </FluentStack>
+
+                @if (_activeTab == GuideTab.CurrentPage)
+                {
+                    <div class="ruth-guide-panel">
+                        <h3>@_currentTopic.Title</h3>
+                        <p>@_currentTopic.Summary</p>
+                        <ol class="ruth-guide-steps">
+                            @foreach (var step in _currentTopic.Steps)
+                            {
+                                <li>@step</li>
+                            }
+                        </ol>
+                        <h4>Quick Links</h4>
+                        <div class="ruth-guide-actions">
+                            @foreach (var action in _currentTopic.NextActions)
+                            {
+                                <div class="ruth-guide-action-card" @key="action.Href">
+                                    <div>
+                                        <strong>@action.Label</strong>
+                                        <p class="ruth-muted-text">@action.Description</p>
+                                    </div>
+                                    <FluentButton Size="ButtonSize.Small"
+                                                  Appearance="ButtonAppearance.Outline"
+                                                  OnClick="@(() => NavigateAndClose(action.Href))">
+                                        Open
+                                    </FluentButton>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="ruth-guide-panel">
+                        <p class="ruth-muted-text">
+                            Check off steps as you configure your workspace, or jump directly to each screen.
+                        </p>
+                        <FluentStack Orientation="Orientation.Vertical" VerticalGap="8">
+                            @foreach (var step in WorkspaceGuideCatalog.WalkthroughSteps)
+                            {
+                                var isDone = _completedSteps.Contains(step.Id);
+                                <div class="ruth-guide-action-card" @key="step.Id">
+                                    <FluentStack Orientation="Orientation.Horizontal"
+                                                 HorizontalGap="10"
+                                                 VerticalAlignment="VerticalAlignment.Top">
+                                        <FluentCheckbox Value="@isDone"
+                                                        ValueChanged="@(checkedState => ToggleStep(step.Id, checkedState))"
+                                                        aria-label="@($"Mark {step.Title} complete")" />
+                                        <div>
+                                            <strong>@step.Title</strong>
+                                            <p class="ruth-muted-text">@step.Description</p>
+                                        </div>
+                                    </FluentStack>
+                                    <FluentButton Size="ButtonSize.Small"
+                                                  Appearance="ButtonAppearance.Primary"
+                                                  OnClick="@(() => NavigateAndClose(step.Href))">
+                                        @step.ActionLabel
+                                    </FluentButton>
+                                </div>
+                            }
+                        </FluentStack>
+                    </div>
+                }
+            </FluentStack>
+        </div>
+    </div>
+}

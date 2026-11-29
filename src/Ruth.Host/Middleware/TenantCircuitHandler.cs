@@ -15,12 +15,14 @@ public sealed class TenantCircuitHandler : CircuitHandler
     private readonly TenantCircuitState _circuitState;
     private readonly TenantWorkspaceBrandingState _brandingState;
     private readonly AuthenticationStateProvider? _authenticationStateProvider;
+    private readonly IHttpContextAccessor? _httpContextAccessor;
 
     /// <summary>Initializes a new instance of the <see cref="TenantCircuitHandler" /> class.</summary>
     public TenantCircuitHandler(
         TenantCircuitState circuitState,
         TenantWorkspaceBrandingState brandingState,
-        AuthenticationStateProvider? authenticationStateProvider = null
+        AuthenticationStateProvider? authenticationStateProvider = null,
+        IHttpContextAccessor? httpContextAccessor = null
     )
     {
         ArgumentNullException.ThrowIfNull(circuitState);
@@ -29,6 +31,7 @@ public sealed class TenantCircuitHandler : CircuitHandler
         _circuitState = circuitState;
         _brandingState = brandingState;
         _authenticationStateProvider = authenticationStateProvider;
+        _httpContextAccessor = httpContextAccessor;
         TryBindFromCurrentHandshake();
     }
 
@@ -38,6 +41,7 @@ public sealed class TenantCircuitHandler : CircuitHandler
         CancellationToken cancellationToken
     )
     {
+        SyncBrandingFromHandshake();
         if (!_circuitState.IsBound)
         {
             _circuitState.BindOrVerify(
@@ -93,6 +97,7 @@ public sealed class TenantCircuitHandler : CircuitHandler
 
     private void TryBindFromCurrentHandshake()
     {
+        SyncBrandingFromHandshake();
         var current = AmbientTenantContext.CurrentState;
         var hostKind = ResolveHandshakeHostKind();
         if (
@@ -105,6 +110,20 @@ public sealed class TenantCircuitHandler : CircuitHandler
         )
         {
             _circuitState.BindOrVerify(hostKind, current);
+        }
+    }
+
+    private void SyncBrandingFromHandshake()
+    {
+        if (
+            _httpContextAccessor?.HttpContext?.Items.TryGetValue(
+                TenantResolutionMiddleware.ResolvedHostItemKey,
+                out var rawResolved
+            ) == true
+            && rawResolved is ResolvedHostResponse resolvedHost
+        )
+        {
+            _brandingState.Initialize(resolvedHost);
         }
     }
 

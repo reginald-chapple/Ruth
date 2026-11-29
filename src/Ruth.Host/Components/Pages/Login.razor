@@ -1,4 +1,5 @@
 @page "/login"
+@layout AuthLayout
 @using Ruth.Host.Middleware
 @inject IQueryDispatcher QueryDispatcher
 @inject ICommandDispatcher CommandDispatcher
@@ -8,9 +9,14 @@
 
 <PageTitle>Sign In — @BrandTitle</PageTitle>
 
-<div class="ruth-onboarding-container">
+<div class="ruth-auth-container">
     <FluentStack Orientation="Orientation.Vertical" VerticalGap="16">
-        <h1>Sign In to @BrandTitle</h1>
+        <header class="ruth-auth-heading">
+            <h1>Sign In to @BrandTitle</h1>
+            <p class="ruth-muted-text">
+                Sign in with your workspace username or email to access back-office tools.
+            </p>
+        </header>
 
         @if (!string.IsNullOrWhiteSpace(_errorMessage))
         {
@@ -22,31 +28,33 @@
         }
 
         <FluentCard Padding="@Padding.All4">
-            <FluentStack Orientation="Orientation.Vertical" VerticalGap="12">
-                <FluentTextInput Id="login-identifier"
-                                 @bind-Value="_userNameOrEmail"
-                                 Label="Username or Email"
-                                 AutoComplete="username"
-                                 Required="true"
-                                 Width="100%" />
+            <EditForm Model="@this" FormName="workspace-signin" OnValidSubmit="@SubmitAsync">
+                <FluentStack Orientation="Orientation.Vertical" VerticalGap="12">
+                    <FluentTextInput Id="login-identifier"
+                                     @bind-Value="_userNameOrEmail"
+                                     Label="Username or Email"
+                                     AutoComplete="username"
+                                     Required="true"
+                                     Width="100%" />
 
-                <FluentTextInput Id="login-password"
-                                 @bind-Value="_password"
-                                 TextInputType="TextInputType.Password"
-                                 Label="Password"
-                                 AutoComplete="current-password"
-                                 Required="true"
-                                 Width="100%" />
+                    <FluentTextInput Id="login-password"
+                                     @bind-Value="_password"
+                                     TextInputType="TextInputType.Password"
+                                     Label="Password"
+                                     AutoComplete="current-password"
+                                     Required="true"
+                                     Width="100%" />
 
-                <FluentCheckbox @bind-Value="_rememberMe" Label="Keep me signed in" />
+                    <FluentCheckbox @bind-Value="_rememberMe" Label="Keep me signed in" />
 
-                <FluentButton Appearance="ButtonAppearance.Primary"
-                              Disabled="@_isSubmitting"
-                              Loading="@_isSubmitting"
-                              OnClick="@SubmitAsync">
-                    Sign In
-                </FluentButton>
-            </FluentStack>
+                    <FluentButton Type="ButtonType.Submit"
+                                  Appearance="ButtonAppearance.Primary"
+                                  Disabled="@_isSubmitting"
+                                  Loading="@_isSubmitting">
+                        Sign In
+                    </FluentButton>
+                </FluentStack>
+            </EditForm>
         </FluentCard>
 
         @if (_oidcProviders.Count > 0)
@@ -115,7 +123,7 @@
                 return;
             }
 
-            NavigationManager.NavigateTo("/", forceLoad: true);
+            NavigationManager.NavigateTo("/dashboard", forceLoad: true);
         }
         finally
         {

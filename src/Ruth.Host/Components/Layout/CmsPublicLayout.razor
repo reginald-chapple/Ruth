@@ -1,0 +1,19 @@
+@inherits LayoutComponentBase
+
+<div class="cms-public-layout-host">
+    <ErrorBoundary>
+        <ChildContent>
+            @Body
+        </ChildContent>
+        <ErrorContent>
+            <div class="cms-public-root">
+                <main class="cms-container cms-section">
+                    <div class="cms-empty-panel">
+                        <h2>Something went wrong loading this page</h2>
+                        <p>Please refresh or return to the homepage.</p>
+                    </div>
+                </main>
+            </div>
+        </ErrorContent>
+    </ErrorBoundary>
+</div>

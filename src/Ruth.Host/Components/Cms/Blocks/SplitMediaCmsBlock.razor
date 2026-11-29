@@ -1,0 +1,82 @@
+@using Ruth.Modules.Cms.Contracts.Engine
+@implements IRuthBlock
+
+<section class="cms-section @Block.CssClass" data-block-key="@BlockKey">
+    <div class="cms-split">
+        <div class="cms-split-copy">
+            @if (!string.IsNullOrWhiteSpace(Eyebrow))
+            {
+                <span class="cms-eyebrow">@Eyebrow</span>
+            }
+            <h2>@Heading</h2>
+            @if (!string.IsNullOrWhiteSpace(Body))
+            {
+                <p class="cms-muted">@Body</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(CtaLabel))
+            {
+                var href = CmsSiteLinkBuilder.ResolveHref(CtaHref, RouteBasePrefix, IsEmbeddedPreview);
+                <div>
+                    <a class="cms-btn cms-btn-primary @ButtonStyleClass" href="@href">@CtaLabel</a>
+                </div>
+            }
+        </div>
+
+        <div class="cms-split-visual">
+            @if (!string.IsNullOrWhiteSpace(ImageUrl))
+            {
+                <img src="@ImageUrl" alt="@(VisualTitle ?? Heading)" />
+            }
+            else
+            {
+                @if (!string.IsNullOrWhiteSpace(VisualTitle))
+                {
+                    <h3>@VisualTitle</h3>
+                }
+                @if (!string.IsNullOrWhiteSpace(VisualCaption))
+                {
+                    <p class="cms-muted">@VisualCaption</p>
+                }
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    public string BlockKey => "cms.split-media";
+    public string DisplayName => "Split Story & Media";
+    public string Category => "Design";
+    public string? Description => "Two-column narrative story with media or callout panel.";
+    public bool RequiresInteractivity => false;
+
+    [Parameter]
+    public CmsBlockResponse Block { get; set; } = default!;
+
+    [Parameter]
+    public string? RouteBasePrefix { get; set; }
+
+    [Parameter]
+    public bool IsEmbeddedPreview { get; set; }
+
+    [Parameter]
+    public string ButtonStyle { get; set; } = "rounded";
+
+    private string? Eyebrow => GetSetting("Eyebrow");
+    private string Heading => GetSetting("Heading") ?? Block.Name;
+    private string? Body => GetSetting("Body");
+    private string? CtaLabel => GetSetting("CtaLabel");
+    private string? CtaHref => GetSetting("CtaHref");
+    private string? ImageUrl => GetSetting("ImageUrl");
+    private string? VisualTitle => GetSetting("VisualTitle");
+    private string? VisualCaption => GetSetting("VisualCaption");
+
+    private string ButtonStyleClass => ButtonStyle.ToLowerInvariant() switch
+    {
+        "pill" => "cms-btn-pill",
+        "square" => "cms-btn-square",
+        _ => string.Empty,
+    };
+
+    private string? GetSetting(string key) =>
+        Block.Settings.TryGetValue(key, out var val) && !string.IsNullOrWhiteSpace(val) ? val : null;
+}

@@ -1,24 +1,26 @@
 @implements IRuthBlock
 @inject IQueryDispatcher QueryDispatcher
 
-<section class="ruth-cms-block @Block.CssClass" data-block-key="@BlockKey">
-    <h3>@Block.Name</h3>
+<section class="cms-section @Block.CssClass" data-block-key="@BlockKey">
+    <div class="cms-section-header">
+        <h2>@Block.Name</h2>
+    </div>
     @if (_items.Count == 0)
     {
-        <p class="ruth-cms-empty-note">No published items available in this channel.</p>
+        <div class="cms-empty-panel">No published items available in this channel yet.</div>
     }
     else
     {
-        <div class="ruth-cms-feed-grid">
+        <div class="cms-card-grid">
             @foreach (var item in _items)
             {
-                <article class="ruth-cms-feed-card" @key="item.Id">
-                    <h4>@item.Title</h4>
+                <article class="cms-card" @key="item.Id">
+                    <span class="cms-badge">@item.StartDateTimeUtc.ToString("MMM d, yyyy")</span>
+                    <h3>@item.Title</h3>
                     @if (!string.IsNullOrWhiteSpace(item.Summary))
                     {
-                        <p>@item.Summary</p>
+                        <p class="cms-muted">@item.Summary</p>
                     }
-                    <small>@item.StartDateTimeUtc.ToString("yyyy-MM-dd")</small>
                 </article>
             }
         </div>

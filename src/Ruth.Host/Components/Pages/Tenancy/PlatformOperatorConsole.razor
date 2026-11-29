@@ -17,7 +17,7 @@
     else if (OperatorSession is null)
     {
         <FluentCard Padding="@Padding.All4">
-            <EditForm Model="@this" OnValidSubmit="@SignInOperatorAsync">
+            <EditForm Model="@this" FormName="platform-operator-signin" OnValidSubmit="@SignInOperatorAsync">
                 <FluentStack Orientation="Orientation.Vertical" VerticalGap="12">
                     <h1>Platform Compliance Console</h1>
                     @if (!string.IsNullOrWhiteSpace(FeedbackMessage))

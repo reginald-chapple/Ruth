@@ -1,0 +1,97 @@
+@using System.Globalization
+@using Ruth.Modules.Cms.Contracts.Engine
+@using Ruth.Modules.Commerce.Contracts.Bookings
+@using Ruth.Modules.Commerce.Contracts.Catalog
+@implements IRuthBlock
+@inject IQueryDispatcher QueryDispatcher
+
+<section class="cms-section @Block.CssClass" data-block-key="@BlockKey">
+    <div class="cms-section-header">
+        <h2>@Heading</h2>
+        @if (!string.IsNullOrWhiteSpace(Subheading))
+        {
+            <p class="cms-muted">@Subheading</p>
+        }
+    </div>
+
+    @if (_products.Count == 0 && _services.Count == 0)
+    {
+        <div class="cms-empty-panel">
+            No public storefront products or bookable services are listed yet. Publish items in <strong>Commerce</strong> to feature them here.
+        </div>
+    }
+    else
+    {
+        <div class="cms-card-grid">
+            @foreach (var product in _products)
+            {
+                <article class="cms-card" @key="product.Id">
+                    <span class="cms-badge">@product.Kind</span>
+                    <h3>@product.Name</h3>
+                    @if (!string.IsNullOrWhiteSpace(product.Summary ?? product.Description))
+                    {
+                        <p class="cms-muted">@(product.Summary ?? product.Description)</p>
+                    }
+                    <a class="cms-card-link" href="/commerce/storefront">View in Storefront &rarr;</a>
+                </article>
+            }
+
+            @foreach (var svc in _services)
+            {
+                <article class="cms-card" @key="svc.Id">
+                    <span class="cms-badge">Bookable &middot; @svc.DurationMinutes min</span>
+                    <h3>@svc.Name</h3>
+                    @if (!string.IsNullOrWhiteSpace(svc.Summary ?? svc.Description))
+                    {
+                        <p class="cms-muted">@(svc.Summary ?? svc.Description)</p>
+                    }
+                    <small class="cms-muted">
+                        @svc.StandardPrice.ToString("C2", CultureInfo.CurrentCulture) (@svc.CurrencyCode)
+                    </small>
+                    <a class="cms-card-link" href="/commerce/book/@svc.Slug">Book Appointment &rarr;</a>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    public string BlockKey => "commerce.storefront-showcase";
+    public string DisplayName => "Storefront & Bookable Services";
+    public string Category => "Live Modules";
+    public string? Description => "Displays public products and bookable services from Commerce.";
+    public bool RequiresInteractivity => false;
+
+    [Parameter]
+    public CmsBlockResponse Block { get; set; } = default!;
+
+    private IReadOnlyList<ProductResponse> _products = [];
+    private IReadOnlyList<BookableServiceResponse> _services = [];
+
+    private string Heading => GetSetting("Heading") ?? Block.Name;
+    private string? Subheading => GetSetting("Subheading");
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var maxItems = ParseMaxItems(GetSetting("MaxItems"), 6);
+        var prodRes = await QueryDispatcher.QueryAsync<
+            GetProductsQuery,
+            IReadOnlyList<ProductResponse>
+        >(new GetProductsQuery(ActiveOnly: true, PublicOnly: true));
+        _products = prodRes.IsSuccess ? [.. prodRes.Value.Take(maxItems)] : [];
+
+        var svcRes = await QueryDispatcher.QueryAsync<
+            GetBookableServicesQuery,
+            IReadOnlyList<BookableServiceResponse>
+        >(new GetBookableServicesQuery(ActiveOnly: true, PublicOnly: true));
+        _services = svcRes.IsSuccess ? [.. svcRes.Value.Take(maxItems)] : [];
+    }
+
+    private string? GetSetting(string key) =>
+        Block.Settings.TryGetValue(key, out var val) && !string.IsNullOrWhiteSpace(val) ? val : null;
+
+    private static int ParseMaxItems(string? raw, int fallback) =>
+        int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) && parsed is > 0 and <= 24
+            ? parsed
+            : fallback;
+}

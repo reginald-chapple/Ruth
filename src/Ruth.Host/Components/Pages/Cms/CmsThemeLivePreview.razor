@@ -1,0 +1,130 @@
+@using System.Text
+
+<div class="ruth-theme-preview-frame" style="@InlineVarsStyle" data-cms-mode="@(DarkPreview ? "dark" : "light")">
+    <div class="cms-public-root" style="min-height: 460px;">
+        <header class="cms-header @HeaderStyleClass" style="position: relative;">
+            <div class="cms-container cms-header-inner" style="min-height: 58px;">
+                <span class="cms-brand-link" style="font-size: 1rem;">
+                    <span class="cms-brand-mark" style="width: 28px; height: 28px; font-size: 0.85rem;">C</span>
+                    <span>@PreviewSiteName</span>
+                </span>
+                <div class="cms-nav-desktop" style="display: flex;">
+                    <span class="cms-nav-link cms-nav-link-active">Home</span>
+                    <span class="cms-nav-link">About</span>
+                    <span class="cms-nav-link">Events</span>
+                    <span class="cms-nav-link">Give</span>
+                </div>
+                <span class="cms-btn cms-btn-primary @ButtonStyleClass" style="padding: 6px 14px; font-size: 0.82rem;">
+                    Give Now
+                </span>
+            </div>
+        </header>
+
+        <section class="cms-hero cms-hero-compact" style="padding: 36px 0;">
+            <div class="cms-container">
+                <div class="cms-hero-content" style="gap: 12px;">
+                    <span class="cms-eyebrow">Live Theme Preview</span>
+                    <h1 style="font-size: 1.75rem;">Serving our community together</h1>
+                    <p class="cms-hero-subtitle" style="font-size: 0.95rem;">
+                        Colors, typography, surfaces, corners, and buttons update instantly as you customize tokens.
+                    </p>
+                    <div class="cms-hero-actions">
+                        <span class="cms-btn cms-btn-hero-primary @ButtonStyleClass" style="padding: 8px 16px; font-size: 0.85rem;">
+                            Support Our Mission
+                        </span>
+                        <span class="cms-btn cms-btn-hero-secondary @ButtonStyleClass" style="padding: 8px 16px; font-size: 0.85rem;">
+                            Browse Events
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="cms-container" style="padding-top: 24px; padding-bottom: 24px;">
+            <div class="cms-card-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;">
+                <article class="cms-card" style="padding: 18px;">
+                    <span class="cms-badge">Program</span>
+                    <h3 style="font-size: 1rem;">Neighborhood Relief</h3>
+                    <p class="cms-muted" style="font-size: 0.85rem;">
+                        Direct family aid and local resource partnerships.
+                    </p>
+                </article>
+                <article class="cms-card" style="padding: 18px;">
+                    <span class="cms-badge">Campaign</span>
+                    <h3 style="font-size: 1rem;">Annual Impact Fund</h3>
+                    <div class="cms-progress-track">
+                        <div class="cms-progress-fill" style="width: 72%;"></div>
+                    </div>
+                    <small class="cms-muted">72% of goal reached</small>
+                </article>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyDictionary<string, string> Tokens { get; set; } =
+        new Dictionary<string, string>(StringComparer.Ordinal);
+
+    [Parameter]
+    public bool DarkPreview { get; set; }
+
+    [Parameter]
+    public string PreviewSiteName { get; set; } = "Community Foundation";
+
+    private string HeaderStyleClass =>
+        GetToken("--cms-header-style", "glass").ToLowerInvariant() switch
+        {
+            "glass" => "cms-header-glass",
+            "centered" => "cms-header-centered",
+            "minimal" => "cms-header-minimal",
+            _ => string.Empty,
+        };
+
+    private string ButtonStyleClass =>
+        GetToken("--cms-button-style", "rounded").ToLowerInvariant() switch
+        {
+            "pill" => "cms-btn-pill",
+            "square" => "cms-btn-square",
+            _ => string.Empty,
+        };
+
+    private string InlineVarsStyle
+    {
+        get
+        {
+            var sb = new StringBuilder();
+            foreach (var (k, v) in Tokens)
+            {
+                if (k.StartsWith("--", StringComparison.Ordinal) && !string.IsNullOrWhiteSpace(v))
+                {
+                    _ = sb.Append(k).Append(':').Append(v).Append(';');
+                }
+            }
+
+            if (DarkPreview)
+            {
+                AppendIfPresent(sb, "--cms-dark-bg", "--cms-bg");
+                AppendIfPresent(sb, "--cms-dark-surface", "--cms-surface");
+                AppendIfPresent(sb, "--cms-dark-surface-alt", "--cms-surface-alt");
+                AppendIfPresent(sb, "--cms-dark-ink", "--cms-ink");
+                AppendIfPresent(sb, "--cms-dark-muted", "--cms-muted");
+                AppendIfPresent(sb, "--cms-dark-border", "--cms-border");
+            }
+
+            return sb.ToString();
+        }
+    }
+
+    private void AppendIfPresent(StringBuilder sb, string sourceKey, string targetKey)
+    {
+        if (Tokens.TryGetValue(sourceKey, out var val) && !string.IsNullOrWhiteSpace(val))
+        {
+            _ = sb.Append(targetKey).Append(':').Append(val).Append(';');
+        }
+    }
+
+    private string GetToken(string key, string fallback) =>
+        Tokens.TryGetValue(key, out var val) && !string.IsNullOrWhiteSpace(val) ? val : fallback;
+}

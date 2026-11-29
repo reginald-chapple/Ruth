@@ -1,62 +1,31 @@
+@page "/site/{SiteSlug}"
+@page "/site/{SiteSlug}/{*CmsPath}"
 @page "/cms/site/{*CmsPath}"
+@page "/cms/preview/{SiteSlug}"
 @page "/cms/preview/{SiteSlug}/{*CmsPath}"
-
-<PageTitle>@ResolvePageTitle()</PageTitle>
-
-@if (_resolved?.Theme is not null)
-{
-    <style>@((MarkupString)_resolved.Theme.RenderedCssBundle)</style>
-}
+@layout CmsPublicLayout
 
 @if (_resolved is null)
 {
-    <section class="ruth-cms-shell">
-        <h1>CMS Page Not Found</h1>
-        <p>@(_errorMessage ?? "No published CMS site or page matched this route.")</p>
-    </section>
+    <PageTitle>@ResolveNotFoundTitle()</PageTitle>
+    <div class="cms-public-root">
+        <main class="cms-container cms-section">
+            <div class="cms-empty-panel">
+                <h1>Page Not Found</h1>
+                <p style="margin-top: 8px;">
+                    @(_errorMessage ?? "No published CMS site or page matched this route.")
+                </p>
+                <div style="margin-top: 20px;">
+                    <a class="cms-btn cms-btn-primary" href="/cms/sites">Open Site Studio</a>
+                </div>
+            </div>
+        </main>
+    </div>
 }
 else
 {
-    <div class="ruth-cms-shell" data-cms-site="@_resolved.Site.Slug" data-cms-layout="@_resolved.Layout.FileName">
-        <header class="ruth-cms-page-banner">
-            <div>
-                <h1>@_resolved.Page.PageTitle</h1>
-                <small>Site: @_resolved.Site.Name · Layout: @_resolved.Layout.Name · Route: /@_resolved.MatchedRoute</small>
-            </div>
-        </header>
-
-        @foreach (var zone in _resolved.Layout.Zones)
-        {
-            var zoneBlocks = _resolved.BlocksByZone.TryGetValue(zone, out var list)
-                ? list
-                : [];
-            <section class="ruth-cms-zone" data-cms-zone="@zone" @key="zone">
-                @foreach (var block in zoneBlocks)
-                {
-                    @if (!string.IsNullOrWhiteSpace(block.PreHtml))
-                    {
-                        @((MarkupString)block.PreHtml)
-                    }
-
-                    @if (BlockRegistry.TryGetDescriptor(block.BlockTypeKey, out var descriptor) && descriptor is not null)
-                    {
-                        <DynamicComponent Type="@descriptor.ComponentType"
-                                          Parameters="@BuildBlockParameters(block, descriptor)"
-                                          @key="block.Id" />
-                    }
-                    else
-                    {
-                        <div class="ruth-cms-block" @key="block.Id">
-                            <strong>@block.Name</strong> (@block.BlockTypeKey)
-                        </div>
-                    }
-
-                    @if (!string.IsNullOrWhiteSpace(block.PostHtml))
-                    {
-                        @((MarkupString)block.PostHtml)
-                    }
-                }
-            </section>
-        }
-    </div>
+    <CmsPublicSiteShell ResolvedPage="@_resolved"
+                        RouteBasePrefix="@_routeBasePrefix"
+                        IsPreviewMode="@_isPreviewMode"
+                        IsEmbeddedPreview="@_isEmbeddedPreview" />
 }

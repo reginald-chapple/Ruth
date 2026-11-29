@@ -10,27 +10,57 @@ internal static class W6S1CmsEngineRegistration
     public static void Register(IServiceCollection services)
     {
         _ = services.AddScoped<CmsPageBlocksLoader>();
+        RegisterThemeHandlers(services);
         RegisterSiteAndPageHandlers(services);
         RegisterBlockHandlers(services);
         RegisterShortLinkAndFilterHandlers(services);
     }
 
-    private static void RegisterSiteAndPageHandlers(IServiceCollection services)
+    private static void RegisterThemeHandlers(IServiceCollection services)
     {
         _ = services.AddCommandHandler<
             CreateCmsThemeCommand,
             CmsThemeResponse,
             CreateCmsThemeCommandHandler
         >();
+        _ = services.AddCommandHandler<
+            UpdateCmsThemeCommand,
+            CmsThemeResponse,
+            UpdateCmsThemeCommandHandler
+        >();
+        _ = services.AddCommandHandler<
+            CloneCmsThemeCommand,
+            CmsThemeResponse,
+            CloneCmsThemeCommandHandler
+        >();
         _ = services.AddQueryHandler<
             GetCmsThemesQuery,
             IReadOnlyList<CmsThemeResponse>,
             GetCmsThemesQueryHandler
         >();
+        _ = services.AddQueryHandler<
+            GetCmsThemePresetsQuery,
+            IReadOnlyList<CmsThemePresetDto>,
+            GetCmsThemePresetsQueryHandler
+        >();
+    }
+
+    private static void RegisterSiteAndPageHandlers(IServiceCollection services)
+    {
         _ = services.AddCommandHandler<
             CreateCmsSiteCommand,
             CmsSiteResponse,
             CreateCmsSiteCommandHandler
+        >();
+        _ = services.AddCommandHandler<
+            UpdateCmsSiteCommand,
+            CmsSiteResponse,
+            UpdateCmsSiteCommandHandler
+        >();
+        _ = services.AddCommandHandler<
+            ProvisionStarterSiteCommand,
+            CmsSiteResponse,
+            ProvisionStarterSiteCommandHandler
         >();
         _ = services.AddCommandHandler<
             AddSiteDomainCommand,
@@ -57,6 +87,12 @@ internal static class W6S1CmsEngineRegistration
             CmsPageResponse,
             CreateCmsPageCommandHandler
         >();
+        _ = services.AddCommandHandler<
+            UpdateCmsPageCommand,
+            CmsPageResponse,
+            UpdateCmsPageCommandHandler
+        >();
+        _ = services.AddCommandHandler<DeleteCmsPageCommand, DeleteCmsPageCommandHandler>();
         _ = services.AddQueryHandler<
             GetCmsPagesQuery,
             IReadOnlyList<CmsPageResponse>,
@@ -85,6 +121,12 @@ internal static class W6S1CmsEngineRegistration
             UpdateCmsBlockCommand,
             CmsBlockResponse,
             UpdateCmsBlockCommandHandler
+        >();
+        _ = services.AddCommandHandler<DeleteCmsBlockCommand, DeleteCmsBlockCommandHandler>();
+        _ = services.AddCommandHandler<
+            ReorderCmsBlocksCommand,
+            IReadOnlyList<CmsBlockResponse>,
+            ReorderCmsBlocksCommandHandler
         >();
         _ = services.AddQueryHandler<
             GetCmsBlocksQuery,

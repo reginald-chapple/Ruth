@@ -1,0 +1,32 @@
+@page "/"
+@layout RootPassthroughLayout
+@using Ruth.Host.Components.Cms
+@using Ruth.Modules.Cms.Contracts.Engine
+@inject PublicSiteSafeResolver PublicSiteResolver
+@inject NavigationManager Navigation
+
+@if (_resolvedSite is not null)
+{
+    <LayoutView Layout="typeof(CmsPublicLayout)">
+        <CmsPublicSiteShell ResolvedPage="@_resolvedSite" RouteBasePrefix="" />
+    </LayoutView>
+}
+else
+{
+    <LayoutView Layout="typeof(MainLayout)">
+        <Home />
+    </LayoutView>
+}
+
+@code {
+    private ResolvedCmsPageResponse? _resolvedSite;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var uri = new Uri(Navigation.Uri);
+        _resolvedSite = await PublicSiteResolver.TryResolveRootOrDomainAsync(
+            uri.Host,
+            path: string.Empty
+        );
+    }
+}

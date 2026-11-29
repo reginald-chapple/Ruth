@@ -1,0 +1,24 @@
+# Local development overrides (automatically loaded by `docker compose up`).
+# Production deployments should pass `-f docker-compose.yml` explicitly so
+# backing services stay on the `internal: true` network and `ruth-host`
+# defaults to `ASPNETCORE_ENVIRONMENT=Production`.
+
+services:
+  postgres:
+    networks:
+      - backing
+      - edge
+
+  redis:
+    networks:
+      - backing
+      - edge
+
+  rustfs:
+    networks:
+      - backing
+      - edge
+
+  ruth-host:
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}

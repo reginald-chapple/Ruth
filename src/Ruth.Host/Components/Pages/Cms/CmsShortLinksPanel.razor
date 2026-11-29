@@ -1,0 +1,145 @@
+@using Microsoft.JSInterop
+@using Ruth.Modules.Cms.Contracts.Engine
+@inject ICommandDispatcher CommandDispatcher
+@inject IQueryDispatcher QueryDispatcher
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JsRuntime
+
+<FluentCard Padding="@Padding.All4">
+    <FluentStack Orientation="Orientation.Vertical" VerticalGap="12">
+        <div>
+            <h2>ShortLinks, Direct Share URLs &amp; QR Codes</h2>
+            <p class="ruth-muted-text">
+                Generate memorable <code>/go/&lt;token&gt;</code> links with both clickable direct URLs and scannable QR SVG codes.
+            </p>
+        </div>
+
+        <div class="ruth-inline-form-row">
+            <FluentTextInput @bind-Value="_shortToken" Label="Short Token" />
+            <FluentTextInput @bind-Value="_shortTargetUrl"
+                             Label="Target URL"
+                             Class="ruth-inline-input-wide" />
+            <FluentButton Appearance="ButtonAppearance.Primary" OnClick="@CreateShortLinkAsync">
+                Create ShortLink &amp; QR
+            </FluentButton>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_qrSvgPreview) && !string.IsNullOrWhiteSpace(_latestShortToken))
+        {
+            var latestPath = $"/go/{_latestShortToken}";
+            var latestAbsolute = $"{NavigationManager.BaseUri.TrimEnd('/')}{latestPath}";
+            <div class="ruth-cms-share-panel">
+                <div class="ruth-cms-qr-preview">@((MarkupString)_qrSvgPreview)</div>
+                <FluentStack Orientation="Orientation.Vertical" VerticalGap="8">
+                    <strong>Ready to share (works on desktop &amp; mobile)</strong>
+                    <a href="@latestPath" target="_blank" rel="noopener noreferrer" class="ruth-inline-link">
+                        @latestAbsolute &#8599;
+                    </a>
+                    <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="8" Wrap="true">
+                        <a href="@latestPath" target="_blank" rel="noopener noreferrer" class="ruth-action-link">
+                            Open ShortLink &#8599;
+                        </a>
+                        <FluentButton Size="ButtonSize.Small"
+                                      Appearance="ButtonAppearance.Outline"
+                                      OnClick="@(() => CopyShortLinkAsync(_latestShortToken))">
+                            @(_copiedToken == _latestShortToken ? "Copied!" : "Copy Link")
+                        </FluentButton>
+                    </FluentStack>
+                </FluentStack>
+            </div>
+        }
+
+        @if (ShortLinks.Count > 0)
+        {
+            <FluentStack Orientation="Orientation.Vertical" VerticalGap="6">
+                @foreach (var sl in ShortLinks)
+                {
+                    var shortPath = $"/go/{sl.Token.Trim()}";
+                    <div class="ruth-cms-shortlink-row" @key="sl.Id">
+                        <FluentStack Orientation="Orientation.Horizontal"
+                                     HorizontalGap="10"
+                                     VerticalAlignment="VerticalAlignment.Center"
+                                     Wrap="true">
+                            <a href="@shortPath" target="_blank" rel="noopener noreferrer" class="ruth-inline-link">
+                                <strong>@shortPath</strong> &#8599;
+                            </a>
+                            <span class="ruth-muted-text">&rarr;</span>
+                            <a href="@sl.TargetUrl" target="_blank" rel="noopener noreferrer" class="ruth-muted-text">
+                                @sl.TargetUrl
+                            </a>
+                            <span class="ruth-room-status-pill">Clicks: @sl.ClickCount</span>
+                            <FluentButton Size="ButtonSize.Small"
+                                          Appearance="ButtonAppearance.Outline"
+                                          OnClick="@(() => CopyShortLinkAsync(sl.Token))">
+                                @(_copiedToken == sl.Token ? "Copied!" : "Copy URL")
+                            </FluentButton>
+                        </FluentStack>
+                    </div>
+                }
+            </FluentStack>
+        }
+    </FluentStack>
+</FluentCard>
+
+@code {
+    private Guid _lastSiteId;
+    private string _shortToken = "join";
+    private string _shortTargetUrl = "/";
+    private string? _latestShortToken;
+    private string? _copiedToken;
+    private string? _qrSvgPreview;
+
+    [Parameter, EditorRequired]
+    public CmsSiteResponse Site { get; set; } = default!;
+
+    [Parameter]
+    public IReadOnlyList<PageShortLinkResponse> ShortLinks { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<(bool Ok, string Message)> OnChanged { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (_lastSiteId != Site.Id)
+        {
+            _lastSiteId = Site.Id;
+            _shortTargetUrl = Site.Branding?.ServeAtRoot == true ? "/" : $"/site/{Site.Slug}/";
+        }
+    }
+
+    private async Task CreateShortLinkAsync()
+    {
+        var (ok, message, qrSvg) = await CmsSitesStudioHelper.CreateShortLinkWithQrAsync(
+            CommandDispatcher,
+            QueryDispatcher,
+            Site.Id,
+            _shortToken,
+            _shortTargetUrl
+        );
+        _qrSvgPreview = qrSvg;
+        if (ok)
+        {
+            _latestShortToken = _shortToken.Trim().ToLowerInvariant();
+            _copiedToken = null;
+        }
+
+        await OnChanged.InvokeAsync((ok, message));
+    }
+
+    private async Task CopyShortLinkAsync(string token)
+    {
+        var url = $"{NavigationManager.BaseUri.TrimEnd('/')}/go/{token.Trim()}";
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("navigator.clipboard.writeText", url);
+            _copiedToken = token;
+            await OnChanged.InvokeAsync((true, $"Copied short link to clipboard: {url}"));
+        }
+        catch (JSException)
+        {
+            await OnChanged.InvokeAsync(
+                (false, $"Clipboard access was blocked. Copy manually: {url}")
+            );
+        }
+    }
+}

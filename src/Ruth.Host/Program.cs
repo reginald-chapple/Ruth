@@ -73,6 +73,7 @@ builder.Services.AddLmsModule(builder.Configuration);
 builder.Services.AddSearchModule(builder.Configuration);
 builder.Services.AddTenancyModule(builder.Configuration);
 builder.Services.AddSingleton<RuthBlockComponentRegistry>();
+builder.Services.AddScoped<PublicSiteSafeResolver>();
 builder.Services.AddRuthJwtConfiguration();
 
 builder.Services.AddProblemDetails();

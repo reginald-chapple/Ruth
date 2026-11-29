@@ -1,0 +1,101 @@
+@using Ruth.Modules.Cms.Contracts.Engine
+@implements IRuthBlock
+
+<section class="cms-hero @HeroVariantClass @Block.CssClass" data-block-key="@BlockKey">
+    <div class="cms-container">
+        <div class="cms-hero-content">
+            @if (!string.IsNullOrWhiteSpace(Eyebrow))
+            {
+                <span class="cms-eyebrow">@Eyebrow</span>
+            }
+
+            <h1>@Headline</h1>
+
+            @if (!string.IsNullOrWhiteSpace(Subtitle))
+            {
+                <p class="cms-hero-subtitle">@Subtitle</p>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(PrimaryCtaLabel) || !string.IsNullOrWhiteSpace(SecondaryCtaLabel))
+            {
+                <div class="cms-hero-actions">
+                    @if (!string.IsNullOrWhiteSpace(PrimaryCtaLabel))
+                    {
+                        var primaryHref = CmsSiteLinkBuilder.ResolveHref(
+                            PrimaryCtaHref,
+                            RouteBasePrefix,
+                            IsEmbeddedPreview
+                        );
+                        <a class="cms-btn cms-btn-hero-primary @ButtonStyleClass" href="@primaryHref">
+                            @PrimaryCtaLabel
+                        </a>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(SecondaryCtaLabel))
+                    {
+                        var secondaryHref = CmsSiteLinkBuilder.ResolveHref(
+                            SecondaryCtaHref,
+                            RouteBasePrefix,
+                            IsEmbeddedPreview
+                        );
+                        <a class="cms-btn cms-btn-hero-secondary @ButtonStyleClass" href="@secondaryHref">
+                            @SecondaryCtaLabel
+                        </a>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    public string BlockKey => "cms.hero";
+    public string DisplayName => "Hero Banner";
+    public string Category => "Design";
+    public string? Description => "Full-width hero banner with headline, subtitle, and dual CTAs.";
+    public bool RequiresInteractivity => false;
+
+    [Parameter]
+    public CmsBlockResponse Block { get; set; } = default!;
+
+    [Parameter]
+    public string? RouteBasePrefix { get; set; }
+
+    [Parameter]
+    public bool IsEmbeddedPreview { get; set; }
+
+    [Parameter]
+    public string ButtonStyle { get; set; } = "rounded";
+
+    private string? Eyebrow => GetSetting("Eyebrow");
+    private string Headline => GetSetting("Headline") ?? Block.Name;
+    private string? Subtitle => GetSetting("Subtitle");
+    private string? PrimaryCtaLabel => GetSetting("PrimaryCtaLabel");
+    private string? PrimaryCtaHref => GetSetting("PrimaryCtaHref");
+    private string? SecondaryCtaLabel => GetSetting("SecondaryCtaLabel");
+    private string? SecondaryCtaHref => GetSetting("SecondaryCtaHref");
+
+    private string HeroVariantClass
+    {
+        get
+        {
+            var compact = string.Equals(GetSetting("Variant"), "compact", StringComparison.OrdinalIgnoreCase)
+                ? "cms-hero-compact"
+                : string.Empty;
+            var centered = string.Equals(GetSetting("Alignment"), "center", StringComparison.OrdinalIgnoreCase)
+                ? "cms-hero-centered"
+                : string.Empty;
+            return $"{compact} {centered}".Trim();
+        }
+    }
+
+    private string ButtonStyleClass => ButtonStyle.ToLowerInvariant() switch
+    {
+        "pill" => "cms-btn-pill",
+        "square" => "cms-btn-square",
+        _ => string.Empty,
+    };
+
+    private string? GetSetting(string key) =>
+        Block.Settings.TryGetValue(key, out var val) && !string.IsNullOrWhiteSpace(val) ? val : null;
+}

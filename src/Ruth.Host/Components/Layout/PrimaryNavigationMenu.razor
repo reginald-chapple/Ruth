@@ -1,12 +1,16 @@
-<FluentNav aria-label="Primary navigation">
-    <FluentNavItem Href="/"
+<FluentNav aria-label="Primary navigation" UseSingleExpanded="true">
+    <FluentNavItem Href="/dashboard"
                    Match="NavLinkMatch.All"
+                   Tooltip="Dashboard"
                    IconRest="@(new Icons.Regular.Size20.Home())"
                    IconActive="@(new Icons.Filled.Size20.Home())">
-        Home
+        Dashboard
     </FluentNavItem>
 
     <FluentNavCategory Title="CRM"
+                       Tooltip="CRM"
+                       Expanded="@IsCategoryExpanded("CRM")"
+                       ExpandedChanged="@(expanded => HandleCategoryExpandedChangedAsync("CRM", expanded))"
                        IconRest="@(new Icons.Regular.Size20.People())"
                        IconActive="@(new Icons.Filled.Size20.People())">
         <FluentNavItem Href="/crm/people">People Directory</FluentNavItem>
@@ -16,6 +20,9 @@
     </FluentNavCategory>
 
     <FluentNavCategory Title="Groups"
+                       Tooltip="Groups"
+                       Expanded="@IsCategoryExpanded("Groups")"
+                       ExpandedChanged="@(expanded => HandleCategoryExpandedChangedAsync("Groups", expanded))"
                        IconRest="@(new Icons.Regular.Size20.PeopleTeam())"
                        IconActive="@(new Icons.Filled.Size20.PeopleTeam())">
         <FluentNavItem Href="/groups">Group Tree &amp; Explorer</FluentNavItem>
@@ -28,8 +35,11 @@
     </FluentNavCategory>
 
     <FluentNavCategory Title="Check-In"
-                       IconRest="@(new Icons.Regular.Size20.PeopleTeam())"
-                       IconActive="@(new Icons.Filled.Size20.PeopleTeam())">
+                       Tooltip="Check-In"
+                       Expanded="@IsCategoryExpanded("Check-In")"
+                       ExpandedChanged="@(expanded => HandleCategoryExpandedChangedAsync("Check-In", expanded))"
+                       IconRest="@(new Icons.Regular.Size20.CheckmarkCircle())"
+                       IconActive="@(new Icons.Filled.Size20.CheckmarkCircle())">
         <FluentNavItem Href="/checkin/kiosk">Touch Check-In Kiosk</FluentNavItem>
         <FluentNavItem Href="/checkin/room-manager">Live Room &amp; Facility Manager</FluentNavItem>
         <FluentNavItem Href="/admin/checkin/configurations">Check-In Configurations</FluentNavItem>
@@ -37,6 +47,9 @@
     </FluentNavCategory>
 
     <FluentNavCategory Title="Communication"
+                       Tooltip="Communication"
+                       Expanded="@IsCategoryExpanded("Communication")"
+                       ExpandedChanged="@(expanded => HandleCategoryExpandedChangedAsync("Communication", expanded))"
                        IconRest="@(new Icons.Regular.Size20.Mail())"
                        IconActive="@(new Icons.Filled.Size20.Mail())">
         <FluentNavItem Href="/communication/campaigns">Bulk Campaigns &amp; Email Builder</FluentNavItem>
@@ -48,6 +61,9 @@
     </FluentNavCategory>
 
     <FluentNavCategory Title="Finance"
+                       Tooltip="Finance"
+                       Expanded="@IsCategoryExpanded("Finance")"
+                       ExpandedChanged="@(expanded => HandleCategoryExpandedChangedAsync("Finance", expanded))"
                        IconRest="@(new Icons.Regular.Size20.Money())"
                        IconActive="@(new Icons.Filled.Size20.Money())">
         <FluentNavItem Href="/finance/accounts">Accounts, Funds &amp; Pledges</FluentNavItem>
@@ -62,6 +78,9 @@
     </FluentNavCategory>
 
     <FluentNavCategory Title="Events"
+                       Tooltip="Events"
+                       Expanded="@IsCategoryExpanded("Events")"
+                       ExpandedChanged="@(expanded => HandleCategoryExpandedChangedAsync("Events", expanded))"
                        IconRest="@(new Icons.Regular.Size20.CalendarLtr())"
                        IconActive="@(new Icons.Filled.Size20.CalendarLtr())">
         <FluentNavItem Href="/events/calendars">Event Calendars &amp; iCal Feeds</FluentNavItem>
@@ -70,6 +89,9 @@
     </FluentNavCategory>
 
     <FluentNavCategory Title="Commerce"
+                       Tooltip="Commerce"
+                       Expanded="@IsCategoryExpanded("Commerce")"
+                       ExpandedChanged="@(expanded => HandleCategoryExpandedChangedAsync("Commerce", expanded))"
                        IconRest="@(new Icons.Regular.Size20.Money())"
                        IconActive="@(new Icons.Filled.Size20.Money())">
         <FluentNavItem Href="/commerce/catalog">Catalog, Pricing &amp; Punch Packs</FluentNavItem>
@@ -80,6 +102,9 @@
     </FluentNavCategory>
 
     <FluentNavCategory Title="Engagement"
+                       Tooltip="Engagement"
+                       Expanded="@IsCategoryExpanded("Engagement")"
+                       ExpandedChanged="@(expanded => HandleCategoryExpandedChangedAsync("Engagement", expanded))"
                        IconRest="@(new Icons.Regular.Size20.PeopleTeam())"
                        IconActive="@(new Icons.Filled.Size20.PeopleTeam())">
         <FluentNavItem Href="/engagement/pipelines">Pipelines &amp; Connector Board</FluentNavItem>
@@ -93,6 +118,9 @@
     </FluentNavCategory>
 
     <FluentNavCategory Title="Workflows"
+                       Tooltip="Workflows"
+                       Expanded="@IsCategoryExpanded("Workflows")"
+                       ExpandedChanged="@(expanded => HandleCategoryExpandedChangedAsync("Workflows", expanded))"
                        IconRest="@(new Icons.Regular.Size20.Settings())"
                        IconActive="@(new Icons.Filled.Size20.Settings())">
         <FluentNavItem Href="/workflow/definitions">Workflow Designer &amp; Triggers</FluentNavItem>
@@ -101,15 +129,22 @@
     </FluentNavCategory>
 
     <FluentNavCategory Title="CMS &amp; Channels"
-                       IconRest="@(new Icons.Regular.Size20.Home())"
-                       IconActive="@(new Icons.Filled.Size20.Home())">
-        <FluentNavItem Href="/cms/sites">Sites, Pages, Zones &amp; ShortLinks</FluentNavItem>
+                       Tooltip="CMS &amp; Channels"
+                       Expanded="@IsCategoryExpanded("CMS & Channels")"
+                       ExpandedChanged="@(expanded => HandleCategoryExpandedChangedAsync("CMS & Channels", expanded))"
+                       IconRest="@(new Icons.Regular.Size20.BookOpen())"
+                       IconActive="@(new Icons.Filled.Size20.BookOpen())">
+        <FluentNavItem Href="/cms/sites">Sites &amp; Page Builder</FluentNavItem>
+        <FluentNavItem Href="/cms/themes">Theme Studio &amp; Presets</FluentNavItem>
         <FluentNavItem Href="/cms/content">Content Channels, Media &amp; Datasets</FluentNavItem>
         <FluentNavItem Href="/cms/personalization">Interactions, Segments &amp; Adaptive</FluentNavItem>
         <FluentNavItem Href="/cms/apps">Mobile &amp; Digital Signage / TV</FluentNavItem>
     </FluentNavCategory>
 
     <FluentNavCategory Title="Reporting &amp; BI"
+                       Tooltip="Reporting &amp; BI"
+                       Expanded="@IsCategoryExpanded("Reporting & BI")"
+                       ExpandedChanged="@(expanded => HandleCategoryExpandedChangedAsync("Reporting & BI", expanded))"
                        IconRest="@(new Icons.Regular.Size20.DataBarVertical())"
                        IconActive="@(new Icons.Filled.Size20.DataBarVertical())">
         <FluentNavItem Href="/reporting/dataviews">DataViews &amp; Query AST</FluentNavItem>
@@ -119,6 +154,9 @@
     </FluentNavCategory>
 
     <FluentNavCategory Title="LMS &amp; Training"
+                       Tooltip="LMS &amp; Training"
+                       Expanded="@IsCategoryExpanded("LMS & Training")"
+                       ExpandedChanged="@(expanded => HandleCategoryExpandedChangedAsync("LMS & Training", expanded))"
                        IconRest="@(new Icons.Regular.Size20.HatGraduation())"
                        IconActive="@(new Icons.Filled.Size20.HatGraduation())">
         <FluentNavItem Href="/lms/programs">Programs, Courses &amp; Classes</FluentNavItem>
@@ -127,12 +165,18 @@
     </FluentNavCategory>
 
     <FluentNavCategory Title="Search"
+                       Tooltip="Search"
+                       Expanded="@IsCategoryExpanded("Search")"
+                       ExpandedChanged="@(expanded => HandleCategoryExpandedChangedAsync("Search", expanded))"
                        IconRest="@(new Icons.Regular.Size20.Search())"
                        IconActive="@(new Icons.Filled.Size20.Search())">
         <FluentNavItem Href="/search/collections">Spotlight &amp; Content Collections</FluentNavItem>
     </FluentNavCategory>
 
     <FluentNavCategory Title="Security"
+                       Tooltip="Security"
+                       Expanded="@IsCategoryExpanded("Security")"
+                       ExpandedChanged="@(expanded => HandleCategoryExpandedChangedAsync("Security", expanded))"
                        IconRest="@(new Icons.Regular.Size20.Shield())"
                        IconActive="@(new Icons.Filled.Size20.Shield())">
         <FluentNavItem Href="/login">Sign In</FluentNavItem>
@@ -145,6 +189,9 @@
     </FluentNavCategory>
 
     <FluentNavCategory Title="Core Setup"
+                       Tooltip="Core Setup"
+                       Expanded="@IsCategoryExpanded("Core Setup")"
+                       ExpandedChanged="@(expanded => HandleCategoryExpandedChangedAsync("Core Setup", expanded))"
                        IconRest="@(new Icons.Regular.Size20.Settings())"
                        IconActive="@(new Icons.Filled.Size20.Settings())">
         <FluentNavItem Href="/admin/core/defined-types">Defined Types</FluentNavItem>
@@ -160,3 +207,64 @@
         <FluentNavItem Href="/admin/compliance">Compliance, Domains &amp; Go-Live</FluentNavItem>
     </FluentNavCategory>
 </FluentNav>
+
+@code {
+    private string? _expandedCategory;
+    private string? _pendingExpandCategory;
+    private bool _wasCollapsed;
+
+    [Parameter]
+    public bool IsCollapsed { get; set; }
+
+    [Parameter]
+    public EventCallback OnRequestExpand { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (IsCollapsed && !_wasCollapsed)
+        {
+            _expandedCategory = null;
+            _pendingExpandCategory = null;
+        }
+
+        _wasCollapsed = IsCollapsed;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!IsCollapsed && _pendingExpandCategory is { } pendingCategory)
+        {
+            _pendingExpandCategory = null;
+            _expandedCategory = pendingCategory;
+            StateHasChanged();
+        }
+    }
+
+    private bool IsCategoryExpanded(string categoryTitle)
+    {
+        return !IsCollapsed
+            && string.Equals(_expandedCategory, categoryTitle, StringComparison.Ordinal);
+    }
+
+    private async Task HandleCategoryExpandedChangedAsync(string categoryTitle, bool expanded)
+    {
+        if (expanded)
+        {
+            if (IsCollapsed && OnRequestExpand.HasDelegate)
+            {
+                _expandedCategory = null;
+                _pendingExpandCategory = categoryTitle;
+                await OnRequestExpand.InvokeAsync();
+                return;
+            }
+
+            _expandedCategory = categoryTitle;
+            return;
+        }
+
+        if (string.Equals(_expandedCategory, categoryTitle, StringComparison.Ordinal))
+        {
+            _expandedCategory = null;
+        }
+    }
+}

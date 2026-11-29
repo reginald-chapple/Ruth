@@ -17,8 +17,57 @@ internal sealed class CmsTenantSeedContributor(CmsDbContext dbContext) : ITenant
     )[] _builtInBlockTypes =
     [
         (
+            "cms.hero",
+            "Hero Banner",
+            "Design",
+            "Full-width hero section with eyebrow, headline, subtitle, and primary/secondary call-to-action buttons.",
+            false
+        ),
+        (
+            "cms.feature-grid",
+            "Feature & Mission Cards",
+            "Design",
+            "Responsive multi-column card grid highlighting programs, pillars, or services.",
+            false
+        ),
+        (
+            "cms.split-media",
+            "Split Story & Media",
+            "Design",
+            "Two-column editorial story block pairing copy and a CTA with an image or visual spotlight.",
+            false
+        ),
+        (
+            "cms.stats-bar",
+            "Impact Stats Strip",
+            "Design",
+            "High-contrast KPI strip showcasing measurable community outcomes and transparency metrics.",
+            false
+        ),
+        (
+            "cms.cta-banner",
+            "Call-to-Action Banner",
+            "Design",
+            "Focused accent banner encouraging visitors to donate, volunteer, or register.",
+            false
+        ),
+        (
+            "cms.faq-accordion",
+            "FAQ Accordion",
+            "Design",
+            "Accessible expandable frequently asked questions list powered by semantic disclosures.",
+            false
+        ),
+        (
+            "cms.contact-card",
+            "Contact & Hours Card",
+            "Design",
+            "Organization contact details, hours, location, and quick action links.",
+            false
+        ),
+        (
             "cms.html-content",
-            "HTML Content",
+            "Rich HTML Content",
             "CMS",
             "Renders versioned, approved HTML & safe merge-token markup.",
             false
@@ -27,7 +76,7 @@ internal sealed class CmsTenantSeedContributor(CmsDbContext dbContext) : ITenant
             "cms.channel-feed",
             "Content Channel List",
             "CMS",
-            "Lists published items from a CMS ContentChannel.",
+            "Lists published articles or stories from a CMS ContentChannel.",
             false
         ),
         (
@@ -52,17 +101,56 @@ internal sealed class CmsTenantSeedContributor(CmsDbContext dbContext) : ITenant
             true
         ),
         (
+            "events.upcoming-events",
+            "Upcoming Events & Registration",
+            "Live Modules",
+            "Displays published upcoming events from the Events module with direct registration links.",
+            false
+        ),
+        (
+            "finance.giving-campaigns",
+            "Giving & Fundraising Campaigns",
+            "Live Modules",
+            "Displays active fundraising campaigns with goal progress and direct giving links.",
+            false
+        ),
+        (
+            "groups.group-finder",
+            "Community Groups & Volunteer Finder",
+            "Live Modules",
+            "Interactive public group and volunteer team directory backed by the Groups module.",
+            true
+        ),
+        (
+            "commerce.storefront-showcase",
+            "Storefront & Bookable Services",
+            "Live Modules",
+            "Displays active storefront products and bookable services from the Commerce module.",
+            false
+        ),
+        (
+            "lms.course-catalog",
+            "Course Catalog & Learning",
+            "Live Modules",
+            "Lists public learning programs and courses from the LMS module.",
+            false
+        ),
+        (
             "search.content-search",
-            "Content Search",
+            "Site & Content Search",
             "Search",
             "PostgreSQL full-text and trigram content search block for public portals.",
             true
         ),
     ];
 
-    public Task SeedTenantAsync(TenantId tenantId, CancellationToken cancellationToken = default)
+    public async Task SeedTenantAsync(
+        TenantId tenantId,
+        CancellationToken cancellationToken = default
+    )
     {
-        return EnsureBuiltInBlockTypesAsync(dbContext, cancellationToken);
+        await EnsureBuiltInBlockTypesAsync(dbContext, cancellationToken);
+        await EnsureBuiltInThemesAsync(dbContext, cancellationToken);
     }
 
     internal static async Task EnsureBuiltInBlockTypesAsync(
@@ -95,6 +183,47 @@ internal sealed class CmsTenantSeedContributor(CmsDbContext dbContext) : ITenant
             if (res.IsSuccess)
             {
                 _ = dbContext.BlockTypes.Add(res.Value);
+                added = true;
+            }
+        }
+
+        if (added)
+        {
+            _ = await dbContext.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    internal static async Task EnsureBuiltInThemesAsync(
+        CmsDbContext dbContext,
+        CancellationToken cancellationToken
+    )
+    {
+        var existingSlugs = await dbContext
+            .Themes.AsNoTracking()
+            .Select(static t => t.Slug)
+            .ToListAsync(cancellationToken);
+        var existingSet = new HashSet<string>(existingSlugs, StringComparer.OrdinalIgnoreCase);
+
+        var added = false;
+        foreach (var preset in CmsThemePresetCatalog.All)
+        {
+            if (existingSet.Contains(preset.Slug))
+            {
+                continue;
+            }
+
+            var res = CmsTheme.Create(
+                preset.Name,
+                preset.Slug,
+                preset.Description,
+                preset.CssCustomProperties,
+                preset.CustomCss,
+                isActive: true,
+                isSystem: true
+            );
+            if (res.IsSuccess)
+            {
+                _ = dbContext.Themes.Add(res.Value);
                 added = true;
             }
         }

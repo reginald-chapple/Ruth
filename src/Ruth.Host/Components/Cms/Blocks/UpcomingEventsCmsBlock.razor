@@ -1,0 +1,80 @@
+@using System.Globalization
+@using Ruth.Modules.Cms.Contracts.Engine
+@using Ruth.Modules.Events.Contracts.Calendars
+@implements IRuthBlock
+@inject IQueryDispatcher QueryDispatcher
+
+<section class="cms-section @Block.CssClass" data-block-key="@BlockKey">
+    <div class="cms-section-header">
+        <h2>@Heading</h2>
+        @if (!string.IsNullOrWhiteSpace(Subheading))
+        {
+            <p class="cms-muted">@Subheading</p>
+        }
+    </div>
+
+    @if (_events.Count == 0)
+    {
+        <div class="cms-empty-panel">
+            No upcoming public events are scheduled yet. Publish an approved event in <strong>Events &rarr; Calendars</strong> to display it here automatically.
+        </div>
+    }
+    else
+    {
+        <div class="cms-card-grid">
+            @foreach (var ev in _events)
+            {
+                var nextOcc = ev.Occurrences.Count > 0 ? ev.Occurrences[0] : null;
+                var linkHref = !string.IsNullOrWhiteSpace(ev.DetailsUrl)
+                    ? ev.DetailsUrl
+                    : $"/events/register/{ev.Slug}";
+                <article class="cms-card" @key="ev.Id">
+                    @if (!string.IsNullOrWhiteSpace(nextOcc?.LocationDescription))
+                    {
+                        <span class="cms-badge">@nextOcc.LocationDescription</span>
+                    }
+                    <h3>@ev.Name</h3>
+                    @if (!string.IsNullOrWhiteSpace(ev.Summary ?? ev.Description))
+                    {
+                        <p class="cms-muted">@(ev.Summary ?? ev.Description)</p>
+                    }
+                    <a class="cms-card-link" href="@linkHref">View Details &amp; RSVP &rarr;</a>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    public string BlockKey => "events.upcoming-events";
+    public string DisplayName => "Upcoming Events & Registration";
+    public string Category => "Live Modules";
+    public string? Description => "Displays published events from the Events module.";
+    public bool RequiresInteractivity => false;
+
+    [Parameter]
+    public CmsBlockResponse Block { get; set; } = default!;
+
+    private IReadOnlyList<EventItemResponse> _events = [];
+
+    private string Heading => GetSetting("Heading") ?? Block.Name;
+    private string? Subheading => GetSetting("Subheading");
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var maxItems = ParseMaxItems(GetSetting("MaxItems"), 6);
+        var res = await QueryDispatcher.QueryAsync<
+            GetEventItemsQuery,
+            IReadOnlyList<EventItemResponse>
+        >(new GetEventItemsQuery(ActiveOnly: true, PublicApprovedOnly: true));
+        _events = res.IsSuccess ? [.. res.Value.Take(maxItems)] : [];
+    }
+
+    private string? GetSetting(string key) =>
+        Block.Settings.TryGetValue(key, out var val) && !string.IsNullOrWhiteSpace(val) ? val : null;
+
+    private static int ParseMaxItems(string? raw, int fallback) =>
+        int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) && parsed is > 0 and <= 50
+            ? parsed
+            : fallback;
+}

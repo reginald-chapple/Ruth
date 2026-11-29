@@ -10,5 +10,7 @@ public sealed record ResolvedCmsPageResponse(
     IReadOnlyDictionary<string, string> RouteParameters,
     IReadOnlyDictionary<string, string> ResolvedContexts,
     IReadOnlyDictionary<string, IReadOnlyList<CmsBlockResponse>> BlocksByZone,
-    IReadOnlyDictionary<Guid, HtmlContentResponse> ActiveHtmlByBlockId
+    IReadOnlyDictionary<Guid, HtmlContentResponse> ActiveHtmlByBlockId,
+    IReadOnlyList<CmsNavItemDto>? NavigationItems = null,
+    CmsSiteBrandingDto? Branding = null
 );

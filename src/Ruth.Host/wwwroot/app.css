@@ -1,3 +1,19 @@
+:root {
+  --ruth-spotlight-bg: #fff;
+  --ruth-spotlight-fg: #1f1f1f;
+  --ruth-muted-fg: #525252;
+  --ruth-link-color: #0f6cbd;
+  --ruth-brand-accent: #0f6cbd;
+}
+
+body[data-theme="dark"] {
+  --ruth-spotlight-bg: #1f1f1f;
+  --ruth-spotlight-fg: #f5f5f5;
+  --ruth-muted-fg: #c7c7c7;
+  --ruth-link-color: #62abf5;
+  --ruth-brand-accent: #115ea3;
+}
+
 .ruth-header {
   display: flex;
   align-items: center;
@@ -522,4 +538,409 @@
 .ruth-search-snippet {
   margin: 0.375rem 0 0;
   font-size: 0.875rem;
+}
+
+.ruth-muted-text {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  color: var(--ruth-muted-fg, #525252);
+}
+
+.ruth-inline-link {
+  color: var(--ruth-link-color, #0f6cbd);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.ruth-inline-link:hover {
+  text-decoration: underline;
+}
+
+.ruth-action-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3125rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border-radius: 0.25rem;
+  border: 1px solid var(--ruth-brand-accent, #0f6cbd);
+  background-color: var(--ruth-brand-accent, #0f6cbd);
+  color: #fff;
+  text-decoration: none;
+}
+
+.ruth-action-link:hover {
+  opacity: 0.92;
+}
+
+.ruth-section-header {
+  margin-bottom: 0;
+}
+
+.ruth-auth-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100dvh - 8rem);
+}
+
+.ruth-auth-container {
+  width: 100%;
+  max-width: 28rem;
+  margin-inline: auto;
+}
+
+.ruth-auth-heading {
+  text-align: center;
+}
+
+.fluent-layout[mobile] .ruth-sidebar-toggle {
+  display: none;
+}
+
+.ruth-nav-rail,
+.ruth-nav-expanded {
+  transition: width 160ms ease-in-out;
+}
+
+.ruth-nav-rail .fluent-nav {
+  padding: 0.25rem;
+}
+
+.fluent-nav .fluent-navitem,
+.fluent-nav .fluent-navcategoryitem,
+.fluent-nav .fluent-navsubitemgroup {
+  flex-shrink: 0;
+}
+
+.fluent-nav .fluent-navsubitemgroup.expanded {
+  height: auto !important;
+  min-height: auto !important;
+  opacity: 1 !important;
+  overflow: visible !important;
+}
+
+.ruth-nav-rail .fluent-nav .fluent-navcategoryitem,
+.ruth-nav-rail .fluent-nav .fluent-navitem:not(.fluent-navsubitem) {
+  justify-content: center;
+  align-items: center;
+  gap: 0;
+  padding: 0.625rem 0;
+  font-size: 0;
+  line-height: 0;
+}
+
+.ruth-nav-rail .fluent-nav .fluent-navcategoryitem > svg,
+.ruth-nav-rail .fluent-nav .fluent-navitem:not(.fluent-navsubitem) svg {
+  flex-shrink: 0;
+}
+
+.ruth-nav-rail .fluent-nav .fluent-navcategoryitem > .expand-icon {
+  display: none;
+}
+
+.fluent-nav .fluent-navsubitemgroup:not(.expanded),
+.ruth-nav-rail .fluent-nav .fluent-navsubitemgroup {
+  display: none !important;
+}
+
+.ruth-inline-form-row {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.ruth-inline-form-row > fluent-field {
+  margin-block: 0;
+}
+
+.ruth-inline-form-row > fluent-button {
+  margin-bottom: 2px;
+}
+
+.ruth-inline-input-wide {
+  flex: 1 1 20rem;
+  min-width: 16rem;
+}
+
+.ruth-cms-share-panel {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, currentcolor 18%, transparent);
+  background-color: color-mix(in srgb, currentcolor 4%, transparent);
+}
+
+.ruth-cms-shortlink-row {
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.375rem;
+  border: 1px solid color-mix(in srgb, currentcolor 14%, transparent);
+}
+
+.ruth-guide-dialog {
+  width: min(50rem, 94vw);
+  background-color: var(--ruth-spotlight-bg, #fff);
+  color: var(--ruth-spotlight-fg, #111);
+}
+
+.ruth-guide-header {
+  margin-bottom: 0;
+}
+
+.ruth-guide-title {
+  margin: 0;
+}
+
+.ruth-guide-subtitle {
+  margin-top: 0.25rem;
+}
+
+.ruth-guide-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 0.25rem;
+}
+
+.ruth-guide-steps {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ruth-guide-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ruth-guide-action-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, currentcolor 16%, transparent);
+  background-color: color-mix(in srgb, currentcolor 4%, transparent);
+}
+
+.ruth-quickstart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.ruth-quickstart-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, currentcolor 16%, transparent);
+  background-color: color-mix(in srgb, currentcolor 4%, transparent);
+}
+
+.ruth-quickstart-card h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.ruth-theme-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.875rem;
+}
+
+.ruth-theme-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.875rem;
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, currentcolor 18%, transparent);
+  background-color: color-mix(in srgb, currentcolor 4%, transparent);
+}
+
+.ruth-theme-card-selected {
+  border-color: #0f6cbd;
+  box-shadow: 0 0 0 1px #0f6cbd;
+}
+
+.ruth-theme-swatches {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.ruth-theme-swatch {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, currentcolor 25%, transparent);
+}
+
+.ruth-studio-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.ruth-theme-preview-frame {
+  border-radius: 0.625rem;
+  border: 1px solid color-mix(in srgb, currentcolor 20%, transparent);
+  overflow: hidden;
+}
+
+.ruth-color-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem;
+}
+
+.ruth-color-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.ruth-color-input-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ruth-hex-input,
+.ruth-native-select,
+.ruth-native-input,
+.ruth-native-textarea {
+  width: 100%;
+  padding: 0.45rem 0.625rem;
+  border-radius: 0.375rem;
+  border: 1px solid color-mix(in srgb, currentcolor 24%, transparent);
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+.ruth-studio-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-left: auto;
+}
+
+.ruth-composer-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.ruth-page-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ruth-page-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, currentcolor 16%, transparent);
+  background-color: color-mix(in srgb, currentcolor 3%, transparent);
+}
+
+.ruth-page-list-row-active {
+  border-color: #0f6cbd;
+  background-color: color-mix(in srgb, #0f6cbd 8%, transparent);
+}
+
+.ruth-page-select-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.125rem;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  flex: 1 1 auto;
+}
+
+.ruth-cms-subpanel {
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, currentcolor 14%, transparent);
+  background-color: color-mix(in srgb, currentcolor 3%, transparent);
+}
+
+.ruth-block-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem;
+}
+
+.ruth-live-preview-card {
+  position: sticky;
+  top: 1rem;
+}
+
+.ruth-iframe-stage {
+  display: flex;
+  justify-content: center;
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+  background-color: color-mix(in srgb, currentcolor 6%, transparent);
+  border: 1px solid color-mix(in srgb, currentcolor 16%, transparent);
+}
+
+.ruth-preview-iframe {
+  border: 0;
+  border-radius: 0.375rem;
+  background-color: #fff;
+  height: 44rem;
+  transition: width 0.2s ease;
+}
+
+.ruth-preview-desktop {
+  width: 100%;
+}
+
+.ruth-preview-tablet {
+  width: 768px;
+  max-width: 100%;
+}
+
+.ruth-preview-mobile {
+  width: 390px;
+  max-width: 100%;
+}
+
+@media (width <= 1180px) {
+  .ruth-studio-split,
+  .ruth-composer-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .ruth-live-preview-card {
+    position: static;
+  }
 }

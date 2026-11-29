@@ -13,6 +13,7 @@ internal sealed class TenantResolutionMiddleware(
 )
 {
     public const string StealthPlainNotFoundItemKey = "Stealth.PlainNotFound";
+    public const string ResolvedHostItemKey = "Stealth.ResolvedHost";
 
     private static readonly string[] _sharedFrameworkPrefixes =
     [
@@ -65,6 +66,7 @@ internal sealed class TenantResolutionMiddleware(
             context.Request.Host.Host,
             context.RequestAborted
         );
+        context.Items[ResolvedHostItemKey] = resolved;
         brandingState.Initialize(resolved);
 
         switch (resolved.Kind)

@@ -1,0 +1,92 @@
+@using Ruth.Modules.Cms.Contracts.Engine
+@inject RuthBlockComponentRegistry BlockRegistry
+
+@if (Blocks.Count > 0)
+{
+    <section class="cms-zone @ZoneCssClass" data-cms-zone="@ZoneName">
+        @foreach (var block in Blocks)
+        {
+            @if (!string.IsNullOrWhiteSpace(block.PreHtml))
+            {
+                @((MarkupString)block.PreHtml)
+            }
+
+            @if (BlockRegistry.TryGetDescriptor(block.BlockTypeKey, out var descriptor) && descriptor is not null)
+            {
+                <DynamicComponent Type="@descriptor.ComponentType"
+                                  Parameters="@BuildBlockParameters(block, descriptor)"
+                                  @key="block.Id" />
+            }
+            else
+            {
+                <div class="cms-empty-panel" @key="block.Id">
+                    <strong>@block.Name</strong> (@block.BlockTypeKey)
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(block.PostHtml))
+            {
+                @((MarkupString)block.PostHtml)
+            }
+        }
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string ZoneName { get; set; } = string.Empty;
+
+    [Parameter]
+    public string ZoneCssClass { get; set; } = string.Empty;
+
+    [Parameter]
+    public IReadOnlyList<CmsBlockResponse> Blocks { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public ResolvedCmsPageResponse ResolvedPage { get; set; } = default!;
+
+    [Parameter]
+    public string? RouteBasePrefix { get; set; }
+
+    [Parameter]
+    public bool IsEmbeddedPreview { get; set; }
+
+    [Parameter]
+    public string ButtonStyle { get; set; } = "rounded";
+
+    private Dictionary<string, object> BuildBlockParameters(
+        CmsBlockResponse block,
+        RuthBlockDescriptor descriptor
+    )
+    {
+        var parameters = new Dictionary<string, object>(StringComparer.Ordinal)
+        {
+            ["Block"] = block,
+        };
+
+        if (descriptor.SupportsSiteContext)
+        {
+            parameters["RouteBasePrefix"] = RouteBasePrefix ?? string.Empty;
+            parameters["IsEmbeddedPreview"] = IsEmbeddedPreview;
+            parameters["ButtonStyle"] = ButtonStyle;
+        }
+
+        if (
+            string.Equals(
+                descriptor.BlockKey,
+                "cms.html-content",
+                StringComparison.OrdinalIgnoreCase
+            )
+        )
+        {
+            if (ResolvedPage.ActiveHtmlByBlockId.TryGetValue(block.Id, out var html))
+            {
+                parameters["ActiveHtml"] = html;
+            }
+
+            parameters["RouteParameters"] = ResolvedPage.RouteParameters;
+        }
+
+        return parameters;
+    }
+}

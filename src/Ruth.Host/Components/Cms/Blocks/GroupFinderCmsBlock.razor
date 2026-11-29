@@ -1,0 +1,121 @@
+@using System.Globalization
+@using Ruth.Modules.Cms.Contracts.Engine
+@using Ruth.Modules.Groups.Contracts.Groups
+@implements IRuthBlock
+@inject IQueryDispatcher QueryDispatcher
+
+<section class="cms-section @Block.CssClass" data-block-key="@BlockKey">
+    <div class="cms-section-header">
+        <h2>@Heading</h2>
+    </div>
+
+    <div class="cms-filter-bar">
+        <input class="cms-input"
+               type="search"
+               placeholder="Search groups, chapters, or volunteer teams..."
+               @bind="_searchText"
+               @bind:event="oninput" />
+        <button type="button"
+                class="cms-btn cms-btn-primary @ButtonStyleClass"
+                @onclick="LoadGroupsAsync">
+            Search Groups
+        </button>
+    </div>
+
+    @if (_groups.Count == 0)
+    {
+        <div class="cms-empty-panel">
+            No public groups matched your search. Mark groups as public in <strong>Groups &rarr; Explorer</strong> to publish them here.
+        </div>
+    }
+    else
+    {
+        <div class="cms-card-grid">
+            @foreach (var grp in _groups)
+            {
+                <article class="cms-card" @key="grp.GroupId">
+                    <span class="cms-badge">@grp.GroupTypeName</span>
+                    <h3>@grp.Name</h3>
+                    @if (!string.IsNullOrWhiteSpace(grp.Description))
+                    {
+                        <p class="cms-muted">@grp.Description</p>
+                    }
+                    <small class="cms-muted">
+                        @grp.ActiveMemberCount members
+                        @if (!string.IsNullOrWhiteSpace(grp.LocationName))
+                        {
+                            <span> &middot; @grp.LocationName</span>
+                        }
+                        @if (grp.RemainingCapacity is { } rem)
+                        {
+                            <span> &middot; @rem spots open</span>
+                        }
+                    </small>
+                    <a class="cms-card-link" href="/groups/finder">Explore in Group Finder &rarr;</a>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    public string BlockKey => "groups.group-finder";
+    public string DisplayName => "Community Groups & Volunteer Finder";
+    public string Category => "Live Modules";
+    public string? Description => "Searchable public directory of community and volunteer groups.";
+    public bool RequiresInteractivity => true;
+
+    [Parameter]
+    public CmsBlockResponse Block { get; set; } = default!;
+
+    [Parameter]
+    public string? RouteBasePrefix { get; set; }
+
+    [Parameter]
+    public bool IsEmbeddedPreview { get; set; }
+
+    [Parameter]
+    public string ButtonStyle { get; set; } = "rounded";
+
+    private string _searchText = string.Empty;
+    private IReadOnlyList<GroupFinderItemResponse> _groups = [];
+
+    private string Heading => GetSetting("Heading") ?? Block.Name;
+
+    private string ButtonStyleClass => ButtonStyle.ToLowerInvariant() switch
+    {
+        "pill" => "cms-btn-pill",
+        "square" => "cms-btn-square",
+        _ => string.Empty,
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadGroupsAsync();
+    }
+
+    private async Task LoadGroupsAsync()
+    {
+        var maxItems = ParseMaxItems(GetSetting("MaxItems"), 12);
+        var res = await QueryDispatcher.QueryAsync<
+            FindGroupsQuery,
+            IReadOnlyList<GroupFinderItemResponse>
+        >(
+            new FindGroupsQuery(
+                SearchText: string.IsNullOrWhiteSpace(_searchText) ? null : _searchText.Trim(),
+                PublicOnly: true,
+                ActiveOnly: true,
+                MaxResults: maxItems
+            )
+        );
+        _groups = res.IsSuccess ? res.Value : [];
+    }
+
+    private string? GetSetting(string key) =>
+        Block.Settings.TryGetValue(key, out var val) && !string.IsNullOrWhiteSpace(val) ? val : null;
+
+    private static int ParseMaxItems(string? raw, int fallback) =>
+        int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) && parsed is > 0 and <= 50
+            ? parsed
+            : fallback;
+}

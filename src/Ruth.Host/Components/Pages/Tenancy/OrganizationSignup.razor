@@ -46,7 +46,7 @@
             }
 
             <FluentCard Padding="@Padding.All4">
-                <EditForm Model="@Model" OnValidSubmit="@SubmitAsync">
+                <EditForm Model="@Model" FormName="organization-signup" OnValidSubmit="@SubmitAsync">
                     <DataAnnotationsValidator />
                     <ValidationSummary />
                     <FluentStack Orientation="Orientation.Vertical" VerticalGap="12">

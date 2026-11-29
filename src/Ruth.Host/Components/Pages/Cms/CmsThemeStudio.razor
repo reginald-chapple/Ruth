@@ -1,0 +1,237 @@
+@page "/cms/themes"
+@rendermode InteractiveServer
+
+<PageTitle>Theme Studio &amp; Presets</PageTitle>
+
+<div class="ruth-page-header">
+    <div>
+        <h1>Theme Studio &amp; Design System</h1>
+        <p class="ruth-muted-text">
+            Choose a curated preset, clone it into your organization's custom theme, customize palette, typography, dark mode, and header/footer styles with live preview, then apply to any site.
+        </p>
+    </div>
+    <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="8">
+        <a href="/cms/sites" class="ruth-action-link">Open Site &amp; Page Builder &rarr;</a>
+        <FluentButton Appearance="ButtonAppearance.Outline" OnClick="@ReloadAsync">Refresh</FluentButton>
+    </FluentStack>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(_statusMessage))
+{
+    <FluentMessageBar Intent="@(_isError ? MessageBarIntent.Error : MessageBarIntent.Success)"
+                      AllowDismiss="true">
+        @_statusMessage
+    </FluentMessageBar>
+}
+
+<FluentStack Orientation="Orientation.Vertical" VerticalGap="16">
+    <FluentCard Padding="@Padding.All4">
+        <FluentStack Orientation="Orientation.Vertical" VerticalGap="12">
+            <div>
+                <h2>Installed Themes &amp; Built-In Presets</h2>
+                <p class="ruth-muted-text">
+                    Select any theme to edit its live design tokens or clone a preset into a new custom theme.
+                </p>
+            </div>
+
+            <div class="ruth-theme-gallery">
+                @foreach (var theme in _themes)
+                {
+                    var isSelected = _selectedThemeId == theme.Id;
+                    <div class="ruth-theme-card @(isSelected ? "ruth-theme-card-selected" : string.Empty)" @key="theme.Id">
+                        <div class="ruth-theme-swatches">
+                            <span class="ruth-theme-swatch" style="background: @GetThemeToken(theme, "--cms-bg", "#f8fafc");" title="Background"></span>
+                            <span class="ruth-theme-swatch" style="background: @GetThemeToken(theme, "--cms-primary", "#1d4ed8");" title="Primary"></span>
+                            <span class="ruth-theme-swatch" style="background: @GetThemeToken(theme, "--cms-accent", "#0ea5e9");" title="Accent"></span>
+                            <span class="ruth-theme-swatch" style="background: @GetThemeToken(theme, "--cms-ink", "#0f172a");" title="Text Ink"></span>
+                            <span class="ruth-theme-swatch" style="background: @GetThemeToken(theme, "--cms-dark-bg", "#0b1120");" title="Dark Mode"></span>
+                        </div>
+                        <div>
+                            <strong>@theme.Name</strong>
+                            <span class="ruth-room-status-pill" style="margin-left: 6px;">
+                                @(theme.IsSystem ? "Built-In Preset" : "Custom")
+                            </span>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(theme.Description))
+                        {
+                            <p class="ruth-muted-text" style="font-size: 0.85rem;">@theme.Description</p>
+                        }
+                        <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="8" Wrap="true">
+                            <FluentButton Size="ButtonSize.Small"
+                                          Appearance="@(isSelected ? ButtonAppearance.Primary : ButtonAppearance.Outline)"
+                                          OnClick="@(() => SelectTheme(theme))">
+                                @(isSelected ? "Editing" : "Customize")
+                            </FluentButton>
+                            <FluentButton Size="ButtonSize.Small"
+                                          Appearance="ButtonAppearance.Outline"
+                                          OnClick="@(() => CloneThemeAsync(theme))">
+                                Clone
+                            </FluentButton>
+                        </FluentStack>
+                    </div>
+                }
+            </div>
+        </FluentStack>
+    </FluentCard>
+
+    @if (_selectedThemeId is not null)
+    {
+        <div class="ruth-studio-split">
+            <FluentCard Padding="@Padding.All4">
+                <FluentStack Orientation="Orientation.Vertical" VerticalGap="12">
+                    <div class="ruth-page-header ruth-section-header">
+                        <div>
+                            <h2>Customize: @_editName</h2>
+                            <p class="ruth-muted-text">Adjust colors, fonts, corners, and chrome styles below.</p>
+                        </div>
+                        <FluentButton Appearance="ButtonAppearance.Primary" OnClick="@SaveThemeAsync">
+                            Save Theme
+                        </FluentButton>
+                    </div>
+
+                    <div class="ruth-inline-form-row">
+                        <FluentTextInput @bind-Value="_editName" Label="Theme Name" />
+                        <FluentTextInput @bind-Value="_editDescription" Label="Description" Class="ruth-inline-input-wide" />
+                    </div>
+
+                    <h3>Brand &amp; Light Mode Palette</h3>
+                    <div class="ruth-color-grid">
+                        @foreach (var field in _lightColorFields)
+                        {
+                            var key = field.Token;
+                            var val = GetEditToken(key, field.Fallback);
+                            <label class="ruth-color-field" @key="key">
+                                <span>@field.Label</span>
+                                <div class="ruth-color-input-row">
+                                    <input type="color"
+                                           value="@NormalizeHexForPicker(val, field.Fallback)"
+                                           @oninput="@(e => SetEditToken(key, e.Value?.ToString() ?? field.Fallback))" />
+                                    <input type="text"
+                                           class="ruth-hex-input"
+                                           value="@val"
+                                           @onchange="@(e => SetEditToken(key, e.Value?.ToString() ?? field.Fallback))" />
+                                </div>
+                            </label>
+                        }
+                    </div>
+
+                    <h3>Dark Mode Palette</h3>
+                    <div class="ruth-color-grid">
+                        @foreach (var field in _darkColorFields)
+                        {
+                            var key = field.Token;
+                            var val = GetEditToken(key, field.Fallback);
+                            <label class="ruth-color-field" @key="key">
+                                <span>@field.Label</span>
+                                <div class="ruth-color-input-row">
+                                    <input type="color"
+                                           value="@NormalizeHexForPicker(val, field.Fallback)"
+                                           @oninput="@(e => SetEditToken(key, e.Value?.ToString() ?? field.Fallback))" />
+                                    <input type="text"
+                                           class="ruth-hex-input"
+                                           value="@val"
+                                           @onchange="@(e => SetEditToken(key, e.Value?.ToString() ?? field.Fallback))" />
+                                </div>
+                            </label>
+                        }
+                    </div>
+
+                    <h3>Typography, Shape &amp; Chrome</h3>
+                    <div class="ruth-color-grid">
+                        <label class="ruth-color-field">
+                            <span>Font Pairing</span>
+                            <select class="ruth-native-select"
+                                    value="@_selectedFontPairing"
+                                    @onchange="OnFontPairingChanged">
+                                <option value="civic">Civic Sans (Clean Modern)</option>
+                                <option value="editorial">Editorial Serif + Sans</option>
+                                <option value="warm">Community Humanist</option>
+                                <option value="minimal">Architectural Minimal</option>
+                            </select>
+                        </label>
+                        <label class="ruth-color-field">
+                            <span>Header Style</span>
+                            <select class="ruth-native-select"
+                                    value="@GetEditToken("--cms-header-style", "glass")"
+                                    @onchange="@(e => SetEditToken("--cms-header-style", e.Value?.ToString() ?? "glass"))">
+                                <option value="glass">Glass Sticky</option>
+                                <option value="solid">Solid Bar</option>
+                                <option value="centered">Centered Brand</option>
+                                <option value="minimal">Minimalist Rule</option>
+                            </select>
+                        </label>
+                        <label class="ruth-color-field">
+                            <span>Footer Style</span>
+                            <select class="ruth-native-select"
+                                    value="@GetEditToken("--cms-footer-style", "columns")"
+                                    @onchange="@(e => SetEditToken("--cms-footer-style", e.Value?.ToString() ?? "columns"))">
+                                <option value="columns">Multi-Column</option>
+                                <option value="centered">Centered</option>
+                                <option value="compact">Compact Bar</option>
+                            </select>
+                        </label>
+                        <label class="ruth-color-field">
+                            <span>Button Shape</span>
+                            <select class="ruth-native-select"
+                                    value="@GetEditToken("--cms-button-style", "rounded")"
+                                    @onchange="@(e => SetEditToken("--cms-button-style", e.Value?.ToString() ?? "rounded"))">
+                                <option value="rounded">Rounded</option>
+                                <option value="pill">Pill</option>
+                                <option value="square">Sharp / Square</option>
+                            </select>
+                        </label>
+                        <label class="ruth-color-field">
+                            <span>Card Corner Radius</span>
+                            <select class="ruth-native-select"
+                                    value="@GetEditToken("--cms-radius", "12px")"
+                                    @onchange="OnRadiusChanged">
+                                <option value="4px">Sharp (4px)</option>
+                                <option value="8px">Subtle (8px)</option>
+                                <option value="12px">Modern (12px)</option>
+                                <option value="16px">Soft (16px)</option>
+                            </select>
+                        </label>
+                    </div>
+
+                    <FluentTextInput @bind-Value="_editCustomCss"
+                                     Label="Optional Custom CSS Overrides"
+                                     Class="ruth-inline-input-wide" />
+
+                    @if (_sites.Count > 0)
+                    {
+                        <div class="ruth-inline-form-row">
+                            <label class="ruth-color-field" style="min-width: 220px;">
+                                <span>Apply Theme Directly to Site</span>
+                                <select class="ruth-native-select" @bind="_applyToSiteId">
+                                    @foreach (var site in _sites)
+                                    {
+                                        <option value="@site.Id">@site.Name (@site.Slug)</option>
+                                    }
+                                </select>
+                            </label>
+                            <FluentButton Appearance="ButtonAppearance.Outline" OnClick="@ApplyThemeToSiteAsync">
+                                Apply Theme to Site
+                            </FluentButton>
+                        </div>
+                    }
+                </FluentStack>
+            </FluentCard>
+
+            <FluentCard Padding="@Padding.All4">
+                <FluentStack Orientation="Orientation.Vertical" VerticalGap="12">
+                    <div class="ruth-page-header ruth-section-header">
+                        <h2>Live Preview</h2>
+                        <FluentButton Size="ButtonSize.Small"
+                                      Appearance="ButtonAppearance.Outline"
+                                      OnClick="@TogglePreviewMode">
+                            @(_darkPreview ? "Switch to Light Preview" : "Switch to Dark Preview")
+                        </FluentButton>
+                    </div>
+                    <CmsThemeLivePreview Tokens="@_editTokens"
+                                         DarkPreview="@_darkPreview"
+                                         PreviewSiteName="@PreviewSiteName" />
+                </FluentStack>
+            </FluentCard>
+        </div>
+    }
+</FluentStack>

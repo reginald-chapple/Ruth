@@ -1,0 +1,158 @@
+@using Ruth.Modules.Cms.Contracts.Engine
+
+<header class="cms-header @HeaderStyleClass">
+    <div class="cms-container cms-header-inner">
+        <a class="cms-brand-link" href="@HomeHref">
+            @if (!string.IsNullOrWhiteSpace(Branding.LogoUrl))
+            {
+                <img src="@Branding.LogoUrl" alt="@Site.Name" class="cms-brand-logo" />
+            }
+            else
+            {
+                <span class="cms-brand-mark" aria-hidden="true">@BrandInitial</span>
+            }
+            <span>@Site.Name</span>
+        </a>
+
+        <nav class="cms-nav-desktop" aria-label="Primary site navigation">
+            @foreach (var item in NavigationItems)
+            {
+                var href = CmsSiteLinkBuilder.ResolveHref(item.Href, RouteBasePrefix, IsEmbeddedPreview);
+                var isActive = IsCurrentNavItem(item.Href);
+                <a class="cms-nav-link @(isActive ? "cms-nav-link-active" : string.Empty)"
+                   href="@href"
+                   target="@(item.IsExternal ? "_blank" : null)"
+                   rel="@(item.IsExternal ? "noopener noreferrer" : null)"
+                   @key="item.Href">
+                    @item.Label
+                </a>
+            }
+        </nav>
+
+        <div class="cms-header-actions">
+            @if (Branding.ShowThemeToggle)
+            {
+                <button type="button"
+                        class="cms-icon-btn"
+                        aria-label="Toggle color mode"
+                        title="Toggle light/dark mode"
+                        @onclick="OnToggleColorMode">
+                    @(IsDarkMode ? "☀" : "☾")
+                </button>
+            }
+
+            @if (Branding.ShowMemberSignIn)
+            {
+                <a class="cms-btn cms-btn-outline @ButtonStyleClass" href="/login">Sign In</a>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Branding.HeaderCtaLabel))
+            {
+                var ctaHref = CmsSiteLinkBuilder.ResolveHref(
+                    Branding.HeaderCtaHref ?? "/give",
+                    RouteBasePrefix,
+                    IsEmbeddedPreview
+                );
+                <a class="cms-btn cms-btn-primary @ButtonStyleClass" href="@ctaHref">
+                    @Branding.HeaderCtaLabel
+                </a>
+            }
+
+            <button type="button"
+                    class="cms-icon-btn cms-mobile-toggle"
+                    aria-label="Toggle navigation menu"
+                    aria-expanded="@_mobileMenuOpen"
+                    @onclick="ToggleMobileMenu">
+                @(_mobileMenuOpen ? "✕" : "☰")
+            </button>
+        </div>
+    </div>
+
+    <div class="cms-mobile-drawer @(_mobileMenuOpen ? "cms-mobile-drawer-open" : string.Empty)">
+        @foreach (var item in NavigationItems)
+        {
+            var href = CmsSiteLinkBuilder.ResolveHref(item.Href, RouteBasePrefix, IsEmbeddedPreview);
+            <a class="cms-nav-link"
+               href="@href"
+               @onclick="CloseMobileMenu"
+               @key="item.Href">
+                @item.Label
+            </a>
+        }
+        @if (Branding.ShowMemberSignIn)
+        {
+            <a class="cms-nav-link" href="/login">Sign In</a>
+        }
+    </div>
+</header>
+
+@code {
+    private bool _mobileMenuOpen;
+
+    [Parameter, EditorRequired]
+    public CmsSiteResponse Site { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public CmsSiteBrandingDto Branding { get; set; } = CmsSiteBrandingDto.Empty;
+
+    [Parameter]
+    public IReadOnlyList<CmsNavItemDto> NavigationItems { get; set; } = [];
+
+    [Parameter]
+    public string MatchedRoute { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? RouteBasePrefix { get; set; }
+
+    [Parameter]
+    public bool IsEmbeddedPreview { get; set; }
+
+    [Parameter]
+    public string HeaderStyle { get; set; } = "glass";
+
+    [Parameter]
+    public string ButtonStyle { get; set; } = "rounded";
+
+    [Parameter]
+    public bool IsDarkMode { get; set; }
+
+    [Parameter]
+    public EventCallback OnToggleColorMode { get; set; }
+
+    private string HomeHref => CmsSiteLinkBuilder.ResolveHref("/", RouteBasePrefix, IsEmbeddedPreview);
+
+    private string BrandInitial =>
+        string.IsNullOrWhiteSpace(Site.Name) ? "O" : Site.Name.Trim()[..1].ToUpperInvariant();
+
+    private string HeaderStyleClass => HeaderStyle.ToLowerInvariant() switch
+    {
+        "glass" => "cms-header-glass",
+        "centered" => "cms-header-centered",
+        "minimal" => "cms-header-minimal",
+        _ => string.Empty,
+    };
+
+    private string ButtonStyleClass => ButtonStyle.ToLowerInvariant() switch
+    {
+        "pill" => "cms-btn-pill",
+        "square" => "cms-btn-square",
+        _ => string.Empty,
+    };
+
+    private bool IsCurrentNavItem(string href)
+    {
+        var normalizedHref = href.Trim().Trim('/');
+        var normalizedCurrent = MatchedRoute.Trim().Trim('/');
+        return string.Equals(normalizedHref, normalizedCurrent, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void ToggleMobileMenu()
+    {
+        _mobileMenuOpen = !_mobileMenuOpen;
+    }
+
+    private void CloseMobileMenu()
+    {
+        _mobileMenuOpen = false;
+    }
+}

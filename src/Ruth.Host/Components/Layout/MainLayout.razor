@@ -2,11 +2,22 @@
 
 <FluentProviders />
 <SpotlightSearchModal @ref="_spotlightModal" />
+<WorkspaceGuideModal @ref="_guideModal" />
 
 <FluentLayout>
     <FluentLayoutItem Area="LayoutArea.Header">
         <header class="ruth-header">
             <FluentLayoutHamburger IconTitle="Toggle navigation menu" PanelHeader="@BrandTitle" />
+            <FluentButton Class="ruth-sidebar-toggle"
+                          Appearance="ButtonAppearance.Transparent"
+                          IconOnly="true"
+                          Title="@(IsSidebarCollapsed ? "Expand navigation sidebar" : "Collapse navigation sidebar")"
+                          aria-label="@(IsSidebarCollapsed ? "Expand navigation sidebar" : "Collapse navigation sidebar")"
+                          aria-expanded="@(!IsSidebarCollapsed)"
+                          Style="@_themeToggleStyle"
+                          OnClick="@ToggleSidebar">
+                <FluentIcon Value="@(new Icons.Regular.Size20.PanelLeft())" />
+            </FluentButton>
             <a href="/" class="ruth-brand">@BrandTitle</a>
             <div class="ruth-header-spacer"></div>
             <FluentButton Appearance="ButtonAppearance.Transparent"
@@ -16,11 +27,28 @@
                           OnClick="@OpenSpotlight">
                 Search (⌘K)
             </FluentButton>
+            <FluentButton Appearance="ButtonAppearance.Transparent"
+                          IconStart="@(new Icons.Regular.Size20.QuestionCircle())"
+                          Title="Open interactive workspace guide"
+                          aria-label="Open interactive workspace guide"
+                          Style="@_themeToggleStyle"
+                          OnClick="@OpenGuide">
+                Guide
+            </FluentButton>
             <a href="/engagement/notifications" class="ruth-header-link" aria-label="Notifications">Notifications</a>
             @if (_isAuthenticated)
             {
                 <span class="ruth-user-badge">@_authenticatedUserName</span>
                 <a href="/change-password" class="ruth-header-link">Account</a>
+                <FluentButton Appearance="ButtonAppearance.Transparent"
+                              IconStart="@(new Icons.Regular.Size20.SignOut())"
+                              Title="Sign out of your workspace"
+                              aria-label="Sign out"
+                              Style="@_themeToggleStyle"
+                              Disabled="@_isSigningOut"
+                              OnClick="@SignOutAsync">
+                    Sign Out
+                </FluentButton>
             }
             else
             {
@@ -41,8 +69,11 @@
         </header>
     </FluentLayoutItem>
 
-    <FluentLayoutItem Area="LayoutArea.Navigation">
-        <PrimaryNavigationMenu />
+    <FluentLayoutItem Area="LayoutArea.Navigation"
+                      Width="@(IsSidebarCollapsed ? "56px" : "260px")"
+                      Class="@(IsSidebarCollapsed ? "ruth-nav-rail" : "ruth-nav-expanded")">
+        <PrimaryNavigationMenu IsCollapsed="@IsSidebarCollapsed"
+                               OnRequestExpand="@ExpandSidebar" />
     </FluentLayoutItem>
 
     <FluentLayoutItem Area="LayoutArea.Content">

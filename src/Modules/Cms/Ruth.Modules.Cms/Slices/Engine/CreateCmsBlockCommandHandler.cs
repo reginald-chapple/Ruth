@@ -22,6 +22,14 @@ internal sealed class CreateCmsBlockCommandHandler(CmsDbContext db)
             .FirstOrDefaultAsync(b => b.Key == normalizedKey, cancellationToken);
         if (blockType is null)
         {
+            await CmsTenantSeedContributor.EnsureBuiltInBlockTypesAsync(db, cancellationToken);
+            blockType = await db
+                .BlockTypes.AsNoTracking()
+                .FirstOrDefaultAsync(b => b.Key == normalizedKey, cancellationToken);
+        }
+
+        if (blockType is null)
+        {
             return Result.Failure<CmsBlockResponse>(
                 CmsErrors.NotFound("BlockType", command.BlockTypeKey)
             );

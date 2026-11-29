@@ -1,0 +1,111 @@
+@using Ruth.Modules.Cms.Contracts.Engine
+
+<footer class="cms-footer @FooterStyleClass">
+    <div class="cms-container">
+        <div class="cms-footer-grid">
+            <div>
+                <div class="cms-brand-link">
+                    @if (!string.IsNullOrWhiteSpace(Branding.LogoUrl))
+                    {
+                        <img src="@Branding.LogoUrl" alt="@Site.Name" class="cms-brand-logo" />
+                    }
+                    else
+                    {
+                        <span class="cms-brand-mark" aria-hidden="true">@BrandInitial</span>
+                    }
+                    <span>@Site.Name</span>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(Branding.FooterAbout ?? Branding.Tagline))
+                {
+                    <p style="margin-top: 12px; max-width: 440px;">@(Branding.FooterAbout ?? Branding.Tagline)</p>
+                }
+            </div>
+
+            <div>
+                <div class="cms-footer-heading">Explore</div>
+                <div class="cms-footer-links">
+                    @foreach (var item in EffectiveFooterLinks)
+                    {
+                        var href = CmsSiteLinkBuilder.ResolveHref(item.Href, RouteBasePrefix, IsEmbeddedPreview);
+                        <a href="@href"
+                           target="@(item.IsExternal ? "_blank" : null)"
+                           rel="@(item.IsExternal ? "noopener noreferrer" : null)"
+                           @key="item.Href">
+                            @item.Label
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <div>
+                <div class="cms-footer-heading">Connect</div>
+                <div class="cms-contact-list">
+                    @if (!string.IsNullOrWhiteSpace(Branding.FooterEmail))
+                    {
+                        <a href="mailto:@Branding.FooterEmail">@Branding.FooterEmail</a>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Branding.FooterPhone))
+                    {
+                        <span>@Branding.FooterPhone</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Branding.FooterAddress))
+                    {
+                        <span>@Branding.FooterAddress</span>
+                    }
+                    @if (Branding.SocialLinks is { Count: > 0 } socials)
+                    {
+                        <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px;">
+                            @foreach (var social in socials)
+                            {
+                                <a href="@social.Href" target="_blank" rel="noopener noreferrer" @key="social.Href">
+                                    @social.Label
+                                </a>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="cms-footer-bottom">
+            <span>&copy; @DateTimeOffset.UtcNow.Year @Site.Name. All rights reserved.</span>
+            @if (!string.IsNullOrWhiteSpace(Branding.FooterTaxNotice))
+            {
+                <span>@Branding.FooterTaxNotice</span>
+            }
+        </div>
+    </div>
+</footer>
+
+@code {
+    [Parameter, EditorRequired]
+    public CmsSiteResponse Site { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public CmsSiteBrandingDto Branding { get; set; } = CmsSiteBrandingDto.Empty;
+
+    [Parameter]
+    public IReadOnlyList<CmsNavItemDto> NavigationItems { get; set; } = [];
+
+    [Parameter]
+    public string? RouteBasePrefix { get; set; }
+
+    [Parameter]
+    public bool IsEmbeddedPreview { get; set; }
+
+    [Parameter]
+    public string FooterStyle { get; set; } = "columns";
+
+    private string BrandInitial =>
+        string.IsNullOrWhiteSpace(Site.Name) ? "O" : Site.Name.Trim()[..1].ToUpperInvariant();
+
+    private string FooterStyleClass => FooterStyle.ToLowerInvariant() switch
+    {
+        "centered" => "cms-footer-centered",
+        "compact" => "cms-footer-compact",
+        _ => string.Empty,
+    };
+
+    private IReadOnlyList<CmsNavItemDto> EffectiveFooterLinks =>
+        Branding.FooterLinks is { Count: > 0 } custom ? custom : NavigationItems;
+}

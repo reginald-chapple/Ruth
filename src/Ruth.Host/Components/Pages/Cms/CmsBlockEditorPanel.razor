@@ -1,0 +1,195 @@
+@using Ruth.Host.Components.Cms
+@using Ruth.Modules.Cms.Contracts.Engine
+@inject RuthBlockComponentRegistry BlockRegistry
+@inject ICommandDispatcher CommandDispatcher
+@inject IQueryDispatcher QueryDispatcher
+
+<FluentCard Padding="@Padding.All4">
+    <FluentStack Orientation="Orientation.Vertical" VerticalGap="12">
+        <div class="ruth-page-header ruth-section-header">
+            <div>
+                <h3>Edit Section: @Block.Name</h3>
+                <small class="ruth-muted-text">@Block.BlockTypeName (@Block.BlockTypeKey) &middot; Zone: @Block.Zone</small>
+            </div>
+            <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="8">
+                <FluentButton Size="ButtonSize.Small"
+                              Appearance="ButtonAppearance.Primary"
+                              OnClick="@SaveBlockAsync">
+                    Save Section
+                </FluentButton>
+                <FluentButton Size="ButtonSize.Small"
+                              Appearance="ButtonAppearance.Outline"
+                              OnClick="@DeleteBlockAsync">
+                    Delete
+                </FluentButton>
+            </FluentStack>
+        </div>
+
+        <div class="ruth-inline-form-row">
+            <FluentTextInput @bind-Value="_name" Label="Section Name" />
+            <label class="ruth-color-field" style="min-width: 150px;">
+                <span>Layout Zone</span>
+                <select class="ruth-native-select" @bind="_zone">
+                    @foreach (var zone in AvailableZones)
+                    {
+                        <option value="@zone">@zone</option>
+                    }
+                </select>
+            </label>
+        </div>
+
+        @if (_descriptor?.SettingFields is { Count: > 0 } fields)
+        {
+            <div class="ruth-block-fields-grid">
+                @foreach (var field in fields)
+                {
+                    var key = field.Key;
+                    var val = _settings.GetValueOrDefault(key) ?? string.Empty;
+                    <label class="ruth-color-field" @key="key">
+                        <span>@field.Label</span>
+                        @if (field.Options is { Count: > 0 } options)
+                        {
+                            <select class="ruth-native-select"
+                                    value="@val"
+                                    @onchange="@(e => _settings[key] = e.Value?.ToString() ?? string.Empty)">
+                                @foreach (var opt in options)
+                                {
+                                    <option value="@opt">@opt</option>
+                                }
+                            </select>
+                        }
+                        else if (field.IsMultiline)
+                        {
+                            <textarea class="ruth-native-textarea"
+                                      rows="3"
+                                      value="@val"
+                                      @onchange="@(e => _settings[key] = e.Value?.ToString() ?? string.Empty)"></textarea>
+                        }
+                        else
+                        {
+                            <input type="text"
+                                   class="ruth-native-input"
+                                   value="@val"
+                                   @onchange="@(e => _settings[key] = e.Value?.ToString() ?? string.Empty)" />
+                        }
+                    </label>
+                }
+            </div>
+        }
+
+        @if (IsHtmlBlock)
+        {
+            <div class="ruth-color-field">
+                <span>Approved HTML / Safe Merge Markup</span>
+                <textarea class="ruth-native-textarea"
+                          rows="6"
+                          @bind="_htmlMarkup"></textarea>
+            </div>
+            <div>
+                <FluentButton Size="ButtonSize.Small"
+                              Appearance="ButtonAppearance.Primary"
+                              OnClick="@PublishHtmlAsync">
+                    Save &amp; Publish HTML Revision
+                </FluentButton>
+            </div>
+        }
+    </FluentStack>
+</FluentCard>
+
+@code {
+    private Guid _loadedBlockId;
+    private string _name = string.Empty;
+    private string _zone = "Main";
+    private Dictionary<string, string?> _settings = new(StringComparer.OrdinalIgnoreCase);
+    private string _htmlMarkup = string.Empty;
+    private RuthBlockDescriptor? _descriptor;
+
+    [Parameter, EditorRequired]
+    public CmsBlockResponse Block { get; set; } = default!;
+
+    [Parameter]
+    public IReadOnlyList<string> AvailableZones { get; set; } = ["Hero", "Main", "Sidebar", "Bottom"];
+
+    [Parameter]
+    public EventCallback<(bool Ok, string Message, bool Deleted)> OnSaved { get; set; }
+
+    private bool IsHtmlBlock =>
+        string.Equals(Block.BlockTypeKey, "cms.html-content", StringComparison.OrdinalIgnoreCase);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedBlockId == Block.Id)
+        {
+            return;
+        }
+
+        _loadedBlockId = Block.Id;
+        _name = Block.Name;
+        _zone = Block.Zone;
+        _settings = new Dictionary<string, string?>(Block.Settings, StringComparer.OrdinalIgnoreCase);
+        _ = BlockRegistry.TryGetDescriptor(Block.BlockTypeKey, out _descriptor);
+        if (_descriptor?.SettingFields is { Count: > 0 } fields)
+        {
+            foreach (var f in fields)
+            {
+                if (!_settings.ContainsKey(f.Key) && !string.IsNullOrEmpty(f.DefaultValue))
+                {
+                    _settings[f.Key] = f.DefaultValue;
+                }
+            }
+        }
+
+        if (IsHtmlBlock)
+        {
+            var versionsRes = await QueryDispatcher.QueryAsync<
+                GetHtmlContentVersionsQuery,
+                IReadOnlyList<HtmlContentResponse>
+            >(new GetHtmlContentVersionsQuery(Block.Id));
+            _htmlMarkup = versionsRes.IsSuccess && versionsRes.Value.Count > 0
+                ? versionsRes.Value[0].Content
+                : "<h2>Section Heading</h2><p>Write your community story here.</p>";
+        }
+    }
+
+    private async Task SaveBlockAsync()
+    {
+        var res = await CommandDispatcher.SendAsync<UpdateCmsBlockCommand, CmsBlockResponse>(
+            new UpdateCmsBlockCommand(
+                Block.Id,
+                _zone,
+                _name,
+                Block.Order,
+                Block.IsActive,
+                Block.PreHtml,
+                Block.PostHtml,
+                Block.CssClass,
+                _settings
+            )
+        );
+        await OnSaved.InvokeAsync(
+            res.IsSuccess
+                ? (true, $"Saved section '{res.Value.Name}'.", false)
+                : (false, res.PrimaryError.Description, false)
+        );
+    }
+
+    private async Task PublishHtmlAsync()
+    {
+        var (ok, message) = await CmsSitesStudioHelper.PublishHtmlVersionAsync(
+            CommandDispatcher,
+            Block.Id,
+            _htmlMarkup
+        );
+        await OnSaved.InvokeAsync((ok, message, false));
+    }
+
+    private async Task DeleteBlockAsync()
+    {
+        var res = await CommandDispatcher.SendAsync(new DeleteCmsBlockCommand(Block.Id));
+        await OnSaved.InvokeAsync(
+            res.IsSuccess
+                ? (true, $"Removed section '{Block.Name}'.", true)
+                : (false, res.PrimaryError.Description, false)
+        );
+    }
+}

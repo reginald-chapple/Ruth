@@ -194,4 +194,9 @@ public sealed class CmsBlock
 
         return Result.Success();
     }
+
+    public void SetOrder(int order)
+    {
+        Order = order;
+    }
 }

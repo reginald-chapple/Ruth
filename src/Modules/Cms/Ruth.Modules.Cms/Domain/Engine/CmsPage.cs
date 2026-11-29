@@ -206,4 +206,50 @@ public sealed class CmsPage
         _contexts.Add(ctxRes.Value);
         return ctxRes;
     }
+
+    public Result UpdateDetails(
+        string internalName,
+        string pageTitle,
+        string? browserTitle,
+        string? description,
+        CmsLayoutId? layoutId,
+        int order,
+        PageNavDisplayMode displayInNavWhen,
+        bool isPublished
+    )
+    {
+        if (string.IsNullOrWhiteSpace(internalName) || string.IsNullOrWhiteSpace(pageTitle))
+        {
+            return Result.Failure(
+                CmsErrors.Validation("Page.Invalid", "InternalName and PageTitle are required.")
+            );
+        }
+
+        InternalName = internalName.Trim();
+        PageTitle = pageTitle.Trim();
+        BrowserTitle = string.IsNullOrWhiteSpace(browserTitle) ? PageTitle : browserTitle.Trim();
+        Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        if (layoutId is { } lid && !lid.IsEmpty)
+        {
+            LayoutId = lid;
+        }
+
+        Order = order;
+        DisplayInNavWhen = displayInNavWhen;
+        IsPublished = isPublished;
+        return Result.Success();
+    }
+
+    public Result<PageRoute> ReplacePrimaryRoute(string route)
+    {
+        var routeRes = PageRoute.Create(Id, route, isGlobal: false);
+        if (routeRes.IsFailure)
+        {
+            return routeRes;
+        }
+
+        _routes.Clear();
+        _routes.Add(routeRes.Value);
+        return routeRes;
+    }
 }

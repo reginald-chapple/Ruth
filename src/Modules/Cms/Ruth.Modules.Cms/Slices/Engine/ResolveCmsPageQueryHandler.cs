@@ -33,6 +33,8 @@ internal sealed class ResolveCmsPageQueryHandler(
             .Include(static p => p.Routes)
             .Include(static p => p.Contexts)
             .Where(p => p.SiteId == site.Id && (query.IncludeUnpublished || p.IsPublished))
+            .OrderBy(static p => p.Order)
+            .ThenBy(static p => p.PageTitle)
             .ToListAsync(cancellationToken);
 
         var (matchedPage, matchedRoute, routeParams) = MatchPage(site, pages, query.Path);
@@ -40,6 +42,7 @@ internal sealed class ResolveCmsPageQueryHandler(
             ? Result.Failure<ResolvedCmsPageResponse>(CmsErrors.NotFound("Page", query.Path ?? "/"))
             : await BuildResolvedPageAsync(
                 site,
+                pages,
                 matchedPage,
                 matchedRoute,
                 routeParams,
@@ -50,6 +53,7 @@ internal sealed class ResolveCmsPageQueryHandler(
 
     private async Task<Result<ResolvedCmsPageResponse>> BuildResolvedPageAsync(
         CmsSite site,
+        List<CmsPage> sitePages,
         CmsPage matchedPage,
         string matchedRoute,
         IReadOnlyDictionary<string, string> routeParams,
@@ -79,21 +83,16 @@ internal sealed class ResolveCmsPageQueryHandler(
             ct
         );
 
-        var resolvedContexts = CmsRouteMatcher.ExtractPageContexts(
-            matchedPage.Contexts,
-            routeParams,
-            queryParams
-        );
-
         return Result.Success(
-            new ResolvedCmsPageResponse(
-                CmsProjectionMapper.ToResponse(site),
-                CmsProjectionMapper.ToResponse(layout),
-                CmsProjectionMapper.ToResponse(matchedPage),
-                theme is null ? null : CmsProjectionMapper.ToResponse(theme),
+            CmsSiteNavigationBuilder.BuildResolvedResponse(
+                site,
+                layout,
+                matchedPage,
+                theme,
+                sitePages,
                 matchedRoute,
                 routeParams,
-                resolvedContexts,
+                queryParams,
                 blocksByZone,
                 activeHtml
             )
@@ -134,12 +133,17 @@ internal sealed class ResolveCmsPageQueryHandler(
             }
         }
 
-        return await db
+        var webSites = await db
             .Sites.AsNoTracking()
             .Include(static s => s.Domains)
             .Where(static s => s.IsActive && s.SiteType == CmsSiteType.Web)
             .OrderBy(static s => s.CreatedOnUtc)
-            .FirstOrDefaultAsync(ct);
+            .ToListAsync(ct);
+
+        var rootSite = webSites.FirstOrDefault(static s =>
+            SiteBrandingCodec.IsServedAtRoot(s.AttributeValues)
+        );
+        return rootSite ?? (query.RequireRootOrDomainMatch ? null : webSites.FirstOrDefault());
     }
 
     private static (

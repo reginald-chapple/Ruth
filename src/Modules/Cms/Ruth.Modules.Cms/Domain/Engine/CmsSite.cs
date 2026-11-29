@@ -177,4 +177,36 @@ public sealed class CmsSite
         LoginPageId = loginPageId;
         NotFoundPageId = notFoundPageId;
     }
+
+    public Result UpdateDetails(
+        string name,
+        string? description,
+        CmsThemeId? themeId,
+        CmsPageId? defaultPageId,
+        bool isActive
+    )
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return Result.Failure(
+                CmsErrors.Validation("Site.NameRequired", "Site name is required.")
+            );
+        }
+
+        Name = name.Trim();
+        Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        ThemeId = themeId;
+        if (defaultPageId is { } defId && !defId.IsEmpty)
+        {
+            DefaultPageId = defId;
+        }
+
+        IsActive = isActive;
+        return Result.Success();
+    }
+
+    public void ApplyBranding(CmsSiteBrandingDto branding)
+    {
+        SiteBrandingCodec.Write(this, branding);
+    }
 }

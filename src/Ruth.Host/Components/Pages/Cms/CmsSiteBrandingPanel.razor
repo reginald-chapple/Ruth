@@ -1,0 +1,215 @@
+@using Ruth.Modules.Cms.Contracts.Engine
+@inject ICommandDispatcher CommandDispatcher
+
+<FluentCard Padding="@Padding.All4">
+    <FluentStack Orientation="Orientation.Vertical" VerticalGap="14">
+        <div class="ruth-page-header ruth-section-header">
+            <div>
+                <h2>Brand, Theme, Navigation &amp; Footer</h2>
+                <p class="ruth-muted-text">
+                    Configure how <strong>@Site.Name</strong> looks across every page, assign a theme, and control root `/` serving and custom domains.
+                </p>
+            </div>
+            <FluentButton Appearance="ButtonAppearance.Primary" OnClick="@SaveBrandingAsync">
+                Save Site Settings
+            </FluentButton>
+        </div>
+
+        <div class="ruth-inline-form-row">
+            <FluentTextInput @bind-Value="_name" Label="Site Name" />
+            <label class="ruth-color-field" style="min-width: 220px;">
+                <span>Assigned Theme</span>
+                <select class="ruth-native-select" @bind="_selectedThemeId">
+                    <option value="">Default System Theme</option>
+                    @foreach (var theme in Themes)
+                    {
+                        <option value="@theme.Id">@theme.Name</option>
+                    }
+                </select>
+            </label>
+            <label class="ruth-color-field" style="min-width: 160px;">
+                <span>Default Color Mode</span>
+                <select class="ruth-native-select" @bind="_defaultColorMode">
+                    <option value="light">Light Mode</option>
+                    <option value="dark">Dark Mode</option>
+                </select>
+            </label>
+        </div>
+
+        <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="20" Wrap="true">
+            <FluentCheckbox @bind-Value="_serveAtRoot" Label="Serve as primary public homepage at /" />
+            <FluentCheckbox @bind-Value="_showThemeToggle" Label="Show Light/Dark toggle in header" />
+            <FluentCheckbox @bind-Value="_showMemberSignIn" Label="Show Sign In button in header" />
+        </FluentStack>
+
+        <h3>Header &amp; Brand Identity</h3>
+        <div class="ruth-inline-form-row">
+            <FluentTextInput @bind-Value="_tagline" Label="Tagline" Class="ruth-inline-input-wide" />
+            <FluentTextInput @bind-Value="_logoUrl" Label="Logo Image URL (https:// or /...)" />
+            <FluentTextInput @bind-Value="_faviconUrl" Label="Favicon URL" />
+        </div>
+        <div class="ruth-inline-form-row">
+            <FluentTextInput @bind-Value="_ctaLabel" Label="Header CTA Button Label (e.g., Give Now)" />
+            <FluentTextInput @bind-Value="_ctaHref" Label="Header CTA Link (e.g., /give)" />
+        </div>
+
+        <h3>Footer &amp; Tax-Exempt Disclosure</h3>
+        <div class="ruth-inline-form-row">
+            <FluentTextInput @bind-Value="_footerAbout" Label="Footer About Summary" Class="ruth-inline-input-wide" />
+            <FluentTextInput @bind-Value="_footerTaxNotice" Label="501(c)(3) / Tax Disclosure" Class="ruth-inline-input-wide" />
+        </div>
+        <div class="ruth-inline-form-row">
+            <FluentTextInput @bind-Value="_footerEmail" Label="Public Email" />
+            <FluentTextInput @bind-Value="_footerPhone" Label="Public Phone" />
+            <FluentTextInput @bind-Value="_footerAddress" Label="Address" Class="ruth-inline-input-wide" />
+        </div>
+
+        <h3>SEO Defaults</h3>
+        <div class="ruth-inline-form-row">
+            <FluentTextInput @bind-Value="_seoDescription" Label="Default Meta Description" Class="ruth-inline-input-wide" />
+            <FluentTextInput @bind-Value="_ogImageUrl" Label="OpenGraph Share Image URL" />
+        </div>
+
+        <h3>Assigned Host Domains</h3>
+        <div class="ruth-inline-form-row">
+            <FluentTextInput @bind-Value="_newDomain" Label="Add Custom Domain (e.g., www.myorg.org)" />
+            <FluentButton Appearance="ButtonAppearance.Outline" OnClick="@AddDomainAsync">
+                Add Domain
+            </FluentButton>
+        </div>
+        @if (Site.Domains.Count > 0)
+        {
+            <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="8" Wrap="true">
+                @foreach (var dom in Site.Domains)
+                {
+                    <span class="ruth-room-status-pill" @key="dom.Id">
+                        @dom.Domain @(dom.IsPrimary ? "(Primary)" : string.Empty)
+                    </span>
+                }
+            </FluentStack>
+        }
+    </FluentStack>
+</FluentCard>
+
+@code {
+    private Guid _loadedSiteId;
+    private string _name = string.Empty;
+    private string _selectedThemeId = string.Empty;
+    private bool _serveAtRoot;
+    private bool _showThemeToggle = true;
+    private bool _showMemberSignIn = true;
+    private string _defaultColorMode = "light";
+    private string _tagline = string.Empty;
+    private string _logoUrl = string.Empty;
+    private string _faviconUrl = string.Empty;
+    private string _ctaLabel = string.Empty;
+    private string _ctaHref = string.Empty;
+    private string _footerAbout = string.Empty;
+    private string _footerTaxNotice = string.Empty;
+    private string _footerEmail = string.Empty;
+    private string _footerPhone = string.Empty;
+    private string _footerAddress = string.Empty;
+    private string _seoDescription = string.Empty;
+    private string _ogImageUrl = string.Empty;
+    private string _newDomain = string.Empty;
+
+    [Parameter, EditorRequired]
+    public CmsSiteResponse Site { get; set; } = default!;
+
+    [Parameter]
+    public IReadOnlyList<CmsThemeResponse> Themes { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<(bool Ok, string Message)> OnUpdated { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (_loadedSiteId == Site.Id)
+        {
+            return;
+        }
+
+        _loadedSiteId = Site.Id;
+        var b = Site.Branding ?? CmsSiteBrandingDto.Empty;
+        _name = Site.Name;
+        _selectedThemeId = Site.ThemeId?.ToString("D") ?? string.Empty;
+        _serveAtRoot = b.ServeAtRoot;
+        _showThemeToggle = b.ShowThemeToggle;
+        _showMemberSignIn = b.ShowMemberSignIn;
+        _defaultColorMode = b.DefaultColorMode;
+        _tagline = b.Tagline ?? string.Empty;
+        _logoUrl = b.LogoUrl ?? string.Empty;
+        _faviconUrl = b.FaviconUrl ?? string.Empty;
+        _ctaLabel = b.HeaderCtaLabel ?? string.Empty;
+        _ctaHref = b.HeaderCtaHref ?? string.Empty;
+        _footerAbout = b.FooterAbout ?? string.Empty;
+        _footerTaxNotice = b.FooterTaxNotice ?? string.Empty;
+        _footerEmail = b.FooterEmail ?? string.Empty;
+        _footerPhone = b.FooterPhone ?? string.Empty;
+        _footerAddress = b.FooterAddress ?? string.Empty;
+        _seoDescription = b.SeoDescription ?? string.Empty;
+        _ogImageUrl = b.OgImageUrl ?? string.Empty;
+    }
+
+    private async Task SaveBrandingAsync()
+    {
+        Guid? themeId = Guid.TryParse(_selectedThemeId, out var parsed) ? parsed : null;
+        var branding = new CmsSiteBrandingDto(
+            ServeAtRoot: _serveAtRoot,
+            Tagline: _tagline,
+            LogoUrl: _logoUrl,
+            FaviconUrl: _faviconUrl,
+            HeaderCtaLabel: _ctaLabel,
+            HeaderCtaHref: _ctaHref,
+            ShowThemeToggle: _showThemeToggle,
+            ShowMemberSignIn: _showMemberSignIn,
+            DefaultColorMode: _defaultColorMode,
+            FooterAbout: _footerAbout,
+            FooterEmail: _footerEmail,
+            FooterPhone: _footerPhone,
+            FooterAddress: _footerAddress,
+            FooterTaxNotice: _footerTaxNotice,
+            SeoDescription: _seoDescription,
+            OgImageUrl: _ogImageUrl
+        );
+
+        var res = await CommandDispatcher.SendAsync<UpdateCmsSiteCommand, CmsSiteResponse>(
+            new UpdateCmsSiteCommand(
+                Site.Id,
+                _name,
+                Site.Description,
+                ThemeId: themeId,
+                DefaultPageId: Site.DefaultPageId,
+                IsActive: Site.IsActive,
+                Branding: branding
+            )
+        );
+        await OnUpdated.InvokeAsync(
+            res.IsSuccess
+                ? (true, $"Saved branding and settings for '{res.Value.Name}'.")
+                : (false, res.PrimaryError.Description)
+        );
+    }
+
+    private async Task AddDomainAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_newDomain))
+        {
+            return;
+        }
+
+        var res = await CommandDispatcher.SendAsync<AddSiteDomainCommand, CmsSiteResponse>(
+            new AddSiteDomainCommand(Site.Id, _newDomain, IsPrimary: Site.Domains.Count == 0)
+        );
+        if (res.IsSuccess)
+        {
+            _newDomain = string.Empty;
+        }
+
+        await OnUpdated.InvokeAsync(
+            res.IsSuccess
+                ? (true, "Added custom host domain to site.")
+                : (false, res.PrimaryError.Description)
+        );
+    }
+}

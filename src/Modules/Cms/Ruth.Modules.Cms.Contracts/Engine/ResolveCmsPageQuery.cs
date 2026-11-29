@@ -8,5 +8,6 @@ public sealed record ResolveCmsPageQuery(
     string? SiteSlug = null,
     string? Path = null,
     IReadOnlyDictionary<string, string>? QueryParameters = null,
-    bool IncludeUnpublished = false
+    bool IncludeUnpublished = false,
+    bool RequireRootOrDomainMatch = false
 ) : IQuery<ResolvedCmsPageResponse>;

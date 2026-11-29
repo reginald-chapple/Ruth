@@ -58,6 +58,8 @@ public sealed class EndpointAuthorizationArchitectureTests
     [
         "/feed.rss",
         "/feed.json",
+        "/robots.txt",
+        "/sitemap.xml",
     ];
 
     [Fact]

@@ -5,13 +5,16 @@ using Ruth.SharedKernel.Messaging;
 
 namespace Ruth.Host.Components.Cms;
 
-/// <summary>Dynamic CMS page renderer resolving Site -> Layout -> Page -> Zone -> Block via DynamicComponent.</summary>
+/// <summary>Public and preview CMS host resolving Site -> Theme -> Layout -> Page -> Zone -> Block.</summary>
 public sealed partial class CmsPageHost : ComponentBase
 {
     private ResolvedCmsPageResponse? _resolved;
     private string? _errorMessage;
+    private string _routeBasePrefix = string.Empty;
+    private bool _isPreviewMode;
+    private bool _isEmbeddedPreview;
 
-    /// <summary>Gets or sets the optional preview site slug.</summary>
+    /// <summary>Gets or sets the optional site slug.</summary>
     [Parameter]
     public string? SiteSlug { get; set; }
 
@@ -26,35 +29,25 @@ public sealed partial class CmsPageHost : ComponentBase
     private NavigationManager Navigation { get; set; } = default!;
 
     [Inject]
-    private RuthBlockComponentRegistry BlockRegistry { get; set; } = default!;
-
-    [Inject]
     private IServiceProvider Services { get; set; } = default!;
-
-    private string ResolvePageTitle()
-    {
-        if (_resolved is not null)
-        {
-            var pageTitle = string.IsNullOrWhiteSpace(_resolved.Page.BrowserTitle)
-                ? _resolved.Page.PageTitle
-                : _resolved.Page.BrowserTitle;
-            return $"{pageTitle} — {_resolved.Site.Name}";
-        }
-
-        var brand = Services.GetService<TenantWorkspaceBrandingState>()?.BrandTitle
-            ?? "Organization Workspace";
-        return $"CMS Page — {brand}";
-    }
 
     protected override async Task OnParametersSetAsync()
     {
         var uri = new Uri(Navigation.Uri);
+        var absolutePath = uri.AbsolutePath;
+        _isPreviewMode = absolutePath.StartsWith(
+            "/cms/preview/",
+            StringComparison.OrdinalIgnoreCase
+        );
+        _isEmbeddedPreview = uri.Query.Contains("embed=1", StringComparison.OrdinalIgnoreCase);
+        _routeBasePrefix = ResolveRouteBasePrefix(absolutePath, SiteSlug);
+
         var res = await QueryDispatcher.QueryAsync<ResolveCmsPageQuery, ResolvedCmsPageResponse>(
             new ResolveCmsPageQuery(
                 Host: uri.Host,
                 SiteSlug: SiteSlug,
                 Path: CmsPath,
-                IncludeUnpublished: !string.IsNullOrWhiteSpace(SiteSlug)
+                IncludeUnpublished: _isPreviewMode
             )
         );
 
@@ -70,32 +63,22 @@ public sealed partial class CmsPageHost : ComponentBase
         }
     }
 
-    private Dictionary<string, object> BuildBlockParameters(
-        CmsBlockResponse block,
-        RuthBlockDescriptor descriptor
-    )
+    private string ResolveNotFoundTitle()
     {
-        var parameters = new Dictionary<string, object>(StringComparer.Ordinal)
-        {
-            ["Block"] = block,
-        };
+        var brand = Services.GetService<TenantWorkspaceBrandingState>()?.BrandTitle
+            ?? "Organization Workspace";
+        return $"Page Not Found — {brand}";
+    }
 
-        if (
-            string.Equals(
-                descriptor.BlockKey,
-                "cms.html-content",
-                StringComparison.OrdinalIgnoreCase
-            ) && _resolved is not null
-        )
-        {
-            if (_resolved.ActiveHtmlByBlockId.TryGetValue(block.Id, out var html))
-            {
-                parameters["ActiveHtml"] = html;
-            }
-
-            parameters["RouteParameters"] = _resolved.RouteParameters;
-        }
-
-        return parameters;
+    private static string ResolveRouteBasePrefix(string absolutePath, string? siteSlug)
+    {
+        return !string.IsNullOrWhiteSpace(siteSlug)
+            && absolutePath.StartsWith("/cms/preview/", StringComparison.OrdinalIgnoreCase)
+                ? $"/cms/preview/{siteSlug.Trim()}"
+            : !string.IsNullOrWhiteSpace(siteSlug)
+            && absolutePath.StartsWith("/site/", StringComparison.OrdinalIgnoreCase)
+                ? $"/site/{siteSlug.Trim()}"
+            : absolutePath.StartsWith("/cms/site", StringComparison.OrdinalIgnoreCase) ? "/cms/site"
+            : string.Empty;
     }
 }

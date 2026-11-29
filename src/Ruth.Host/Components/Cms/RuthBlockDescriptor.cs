@@ -8,5 +8,9 @@ public sealed record RuthBlockDescriptor(
     string DisplayName,
     string Category,
     bool RequiresInteractivity,
-    Type ComponentType
+    Type ComponentType,
+    bool SupportsSiteContext = false,
+    string DefaultZone = "Main",
+    string Description = "",
+    IReadOnlyList<CmsBlockSettingField>? SettingFields = null
 );

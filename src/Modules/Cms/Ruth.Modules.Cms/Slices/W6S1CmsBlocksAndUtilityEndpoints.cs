@@ -12,6 +12,7 @@ internal static class W6S1CmsBlocksAndUtilityEndpoints
     {
         MapBlockTypes(admin);
         MapBlocks(admin);
+        MapBlockMutations(admin);
         MapHtmlContent(admin);
         MapShortLinks(admin);
         MapRequestFilters(admin);
@@ -89,7 +90,10 @@ internal static class W6S1CmsBlocksAndUtilityEndpoints
                 }
             )
             .WithName("CreateCmsBlock");
+    }
 
+    private static void MapBlockMutations(RouteGroupBuilder admin)
+    {
         _ = admin
             .MapPut(
                 "/blocks/{blockId:guid}",
@@ -110,6 +114,36 @@ internal static class W6S1CmsBlocksAndUtilityEndpoints
                     )
             )
             .WithName("UpdateCmsBlock");
+
+        _ = admin
+            .MapDelete(
+                "/blocks/{blockId:guid}",
+                static async (Guid blockId, ICommandDispatcher c, CancellationToken ct) =>
+                {
+                    var res = await c.SendAsync(new DeleteCmsBlockCommand(blockId), ct);
+                    return res.IsSuccess
+                        ? Results.NoContent()
+                        : CmsHttpResultMapper.ToProblem(res.PrimaryError);
+                }
+            )
+            .WithName("DeleteCmsBlock");
+
+        _ = admin
+            .MapPost(
+                "/blocks/reorder",
+                static async (
+                    ReorderCmsBlocksCommand cmd,
+                    ICommandDispatcher c,
+                    CancellationToken ct
+                ) =>
+                    CmsHttpResultMapper.ToHttpResult(
+                        await c.SendAsync<ReorderCmsBlocksCommand, IReadOnlyList<CmsBlockResponse>>(
+                            cmd,
+                            ct
+                        )
+                    )
+            )
+            .WithName("ReorderCmsBlocks");
     }
 
     private static void MapHtmlContent(RouteGroupBuilder admin)

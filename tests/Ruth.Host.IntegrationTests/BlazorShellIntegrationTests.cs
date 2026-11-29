@@ -150,6 +150,52 @@ public sealed class BlazorShellIntegrationTests
         Assert.DoesNotContain("Something went wrong", recoveredHtml, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task LoginPage_UsesSidebarFreeAuthLayout_AndMainLayoutDefaultsToIconRailWithGuide()
+    {
+        await using var factory = HostWebApplicationFactory.CreateWithOfflineDependencies();
+        using var client = factory.CreateNoRedirectClient();
+
+        using var loginResponse = await client.GetAsync(new Uri("/login", UriKind.Relative));
+        var loginHtml = await loginResponse.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
+        Assert.Contains("ruth-auth-main", loginHtml, StringComparison.Ordinal);
+        Assert.DoesNotContain("fluent-nav", loginHtml, StringComparison.OrdinalIgnoreCase);
+
+        var jsRuntime = new BlazorTestDoubles.RecordingJsRuntime();
+        await using var services = CreateBlazorTestServiceProvider(jsRuntime);
+        await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
+        MainLayout? capturedLayout = null;
+
+        var initialHtml = await renderer.Dispatcher.InvokeAsync(async () =>
+        {
+            var host = await renderer.RenderComponentAsync<BlazorTestDoubles.MainLayoutTestHost>(
+                ParameterView.FromDictionary(
+                    new Dictionary<string, object?>(StringComparer.Ordinal)
+                    {
+                        [nameof(BlazorTestDoubles.MainLayoutTestHost.Body)] = (RenderFragment)(
+                            static builder => builder.AddContent(0, "Body")
+                        ),
+                        [nameof(BlazorTestDoubles.MainLayoutTestHost.OnLayoutCaptured)] =
+                            (Action<MainLayout>)(layout => capturedLayout = layout),
+                    }
+                )
+            );
+            return host.ToHtmlString();
+        });
+
+        Assert.True(capturedLayout!.IsSidebarCollapsed);
+        Assert.Contains("ruth-nav-rail", initialHtml, StringComparison.Ordinal);
+        Assert.Contains("Open interactive workspace guide", initialHtml, StringComparison.Ordinal);
+
+        capturedLayout.ToggleSidebar();
+        Assert.False(capturedLayout.IsSidebarCollapsed);
+
+        var cmsGuide = WorkspaceGuideCatalog.ResolveTopicForPath("/cms/sites");
+        Assert.Equal("cms", cmsGuide.Key);
+    }
+
     private static async Task<(
         HtmlRootComponent Host,
         MainLayout Layout,

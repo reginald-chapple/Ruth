@@ -1,0 +1,56 @@
+@using Ruth.Modules.Cms.Contracts.Engine
+@implements IRuthBlock
+
+<section class="cms-section @Block.CssClass" data-block-key="@BlockKey">
+    <div class="cms-cta-banner">
+        <div>
+            <h2>@Headline</h2>
+            @if (!string.IsNullOrWhiteSpace(Body))
+            {
+                <p>@Body</p>
+            }
+        </div>
+        @if (!string.IsNullOrWhiteSpace(ButtonLabel))
+        {
+            var href = CmsSiteLinkBuilder.ResolveHref(ButtonHref, RouteBasePrefix, IsEmbeddedPreview);
+            <a class="cms-btn cms-btn-hero-primary @ButtonStyleClass" href="@href">
+                @ButtonLabel
+            </a>
+        }
+    </div>
+</section>
+
+@code {
+    public string BlockKey => "cms.cta-banner";
+    public string DisplayName => "Call-to-Action Banner";
+    public string Category => "Design";
+    public string? Description => "Accent banner prompting visitors to give, register, or connect.";
+    public bool RequiresInteractivity => false;
+
+    [Parameter]
+    public CmsBlockResponse Block { get; set; } = default!;
+
+    [Parameter]
+    public string? RouteBasePrefix { get; set; }
+
+    [Parameter]
+    public bool IsEmbeddedPreview { get; set; }
+
+    [Parameter]
+    public string ButtonStyle { get; set; } = "rounded";
+
+    private string Headline => GetSetting("Headline") ?? Block.Name;
+    private string? Body => GetSetting("Body");
+    private string? ButtonLabel => GetSetting("ButtonLabel");
+    private string? ButtonHref => GetSetting("ButtonHref");
+
+    private string ButtonStyleClass => ButtonStyle.ToLowerInvariant() switch
+    {
+        "pill" => "cms-btn-pill",
+        "square" => "cms-btn-square",
+        _ => string.Empty,
+    };
+
+    private string? GetSetting(string key) =>
+        Block.Settings.TryGetValue(key, out var val) && !string.IsNullOrWhiteSpace(val) ? val : null;
+}

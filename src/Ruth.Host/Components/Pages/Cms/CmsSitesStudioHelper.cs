@@ -1,4 +1,5 @@
 using System.Globalization;
+using Ruth.Host.Components.Cms;
 using Ruth.Modules.Cms.Contracts.Engine;
 using Ruth.SharedKernel.Messaging;
 
@@ -71,6 +72,79 @@ internal static class CmsSitesStudioHelper
                     $"Published approved HTML v{res.Value.Version}."
                 )
             )
+            : (false, res.PrimaryError.Description);
+    }
+
+    public static async Task<(bool Ok, string Message, Guid? BlockId)> AddBlockWithDefaultsAsync(
+        ICommandDispatcher commands,
+        RuthBlockComponentRegistry blockRegistry,
+        Guid pageId,
+        string blockTypeKey,
+        string zone,
+        string name,
+        int order
+    )
+    {
+        var defaults = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        if (
+            blockRegistry.TryGetDescriptor(blockTypeKey, out var desc)
+            && desc?.SettingFields is not null
+        )
+        {
+            foreach (var f in desc.SettingFields)
+            {
+                if (!string.IsNullOrEmpty(f.DefaultValue))
+                {
+                    defaults[f.Key] = f.DefaultValue;
+                }
+            }
+        }
+
+        var res = await commands.SendAsync<CreateCmsBlockCommand, CmsBlockResponse>(
+            new CreateCmsBlockCommand(
+                blockTypeKey,
+                zone,
+                name,
+                PageId: pageId,
+                Order: order,
+                Settings: defaults
+            )
+        );
+        return res.IsSuccess
+            ? (true, $"Added section '{res.Value.Name}' to zone '{res.Value.Zone}'.", res.Value.Id)
+            : (false, res.PrimaryError.Description, null);
+    }
+
+    public static async Task<(bool Ok, string Message)> MoveBlockAsync(
+        ICommandDispatcher commands,
+        Guid pageId,
+        IReadOnlyList<CmsBlockResponse> blocks,
+        CmsBlockResponse block,
+        int delta
+    )
+    {
+        var zoneList = blocks
+            .Where(b => string.Equals(b.Zone, block.Zone, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(static b => b.Order)
+            .Select(static b => b.Id)
+            .ToList();
+        var currentIndex = zoneList.IndexOf(block.Id);
+        var nextIndex = currentIndex + delta;
+        if (currentIndex < 0 || nextIndex < 0 || nextIndex >= zoneList.Count)
+        {
+            return (true, string.Empty);
+        }
+
+        (zoneList[currentIndex], zoneList[nextIndex]) = (
+            zoneList[nextIndex],
+            zoneList[currentIndex]
+        );
+        var res = await commands.SendAsync<
+            ReorderCmsBlocksCommand,
+            IReadOnlyList<CmsBlockResponse>
+        >(new ReorderCmsBlocksCommand(pageId, block.Zone, zoneList));
+        return res.IsSuccess
+            ? (true, "Reordered page sections.")
             : (false, res.PrimaryError.Description);
     }
 }

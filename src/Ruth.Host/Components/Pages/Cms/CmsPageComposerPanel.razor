@@ -1,0 +1,226 @@
+@using Ruth.Host.Components.Cms
+@using Ruth.Modules.Cms.Contracts.Engine
+
+<div class="ruth-composer-layout">
+    <FluentStack Orientation="Orientation.Vertical" VerticalGap="14">
+        <FluentCard Padding="@Padding.All4">
+            <FluentStack Orientation="Orientation.Vertical" VerticalGap="10">
+                <div class="ruth-page-header ruth-section-header">
+                    <h2>Pages (@Pages.Count)</h2>
+                    <FluentButton Size="ButtonSize.Small"
+                                  Appearance="ButtonAppearance.Outline"
+                                  OnClick="@ToggleNewPageForm">
+                        @(_showNewPageForm ? "Close" : "+ New Page")
+                    </FluentButton>
+                </div>
+
+                @if (_showNewPageForm)
+                {
+                    <div class="ruth-cms-subpanel">
+                        <div class="ruth-inline-form-row">
+                            <FluentTextInput @bind-Value="_newPageTitle" Label="Page Title" />
+                            <FluentTextInput @bind-Value="_newPageRoute" Label="Route Slug (e.g., mission)" />
+                            <label class="ruth-color-field" style="min-width: 150px;">
+                                <span>Layout Template</span>
+                                <select class="ruth-native-select" @bind="_newPageLayoutId">
+                                    @foreach (var layoutOption in Layouts)
+                                    {
+                                        <option value="@layoutOption.Id">@layoutOption.Name</option>
+                                    }
+                                </select>
+                            </label>
+                            <FluentButton Appearance="ButtonAppearance.Primary" OnClick="@CreatePageAsync">
+                                Create Page
+                            </FluentButton>
+                        </div>
+                    </div>
+                }
+
+                <div class="ruth-page-list">
+                    @foreach (var pageItem in Pages)
+                    {
+                        var isSelected = SelectedPageId == pageItem.Id;
+                        var routeLabel = pageItem.Routes.Count > 0 && !string.IsNullOrEmpty(pageItem.Routes[0].Route)
+                            ? $"/{pageItem.Routes[0].Route}"
+                            : "/";
+                        <div class="ruth-page-list-row @(isSelected ? "ruth-page-list-row-active" : string.Empty)"
+                             @key="pageItem.Id">
+                            <button type="button"
+                                    class="ruth-page-select-btn"
+                                    @onclick="@(() => OnSelectPage.InvokeAsync(pageItem.Id))">
+                                <strong>@pageItem.InternalName</strong>
+                                <span class="ruth-muted-text">@routeLabel</span>
+                            </button>
+                            <span class="ruth-room-status-pill">@(pageItem.IsPublished ? "Live" : "Draft")</span>
+                        </div>
+                    }
+                </div>
+
+                @if (SelectedPage is not null)
+                {
+                    <div class="ruth-cms-subpanel">
+                        <div class="ruth-inline-form-row">
+                            <FluentTextInput @bind-Value="_editPageTitle" Label="Page Title" />
+                            <FluentTextInput @bind-Value="_editPageRoute" Label="Route Path" />
+                            <label class="ruth-color-field" style="min-width: 140px;">
+                                <span>Layout</span>
+                                <select class="ruth-native-select" @bind="_editPageLayoutId">
+                                    @foreach (var layoutOption in Layouts)
+                                    {
+                                        <option value="@layoutOption.Id">@layoutOption.Name</option>
+                                    }
+                                </select>
+                            </label>
+                        </div>
+                        <div class="ruth-inline-form-row" style="margin-top: 8px;">
+                            <FluentTextInput @bind-Value="_editPageDescription"
+                                             Label="SEO Meta Description"
+                                             Class="ruth-inline-input-wide" />
+                            <FluentCheckbox @bind-Value="_editPagePublished" Label="Published" />
+                            <FluentButton Size="ButtonSize.Small"
+                                          Appearance="ButtonAppearance.Primary"
+                                          OnClick="@SavePageSettingsAsync">
+                                Save Page
+                            </FluentButton>
+                            @if (Pages.Count > 1)
+                            {
+                                <FluentButton Size="ButtonSize.Small"
+                                              Appearance="ButtonAppearance.Outline"
+                                              OnClick="@DeleteSelectedPageAsync">
+                                    Delete
+                                </FluentButton>
+                            }
+                        </div>
+                    </div>
+                }
+            </FluentStack>
+        </FluentCard>
+
+        @if (SelectedPage is not null)
+        {
+            <FluentCard Padding="@Padding.All4">
+                <FluentStack Orientation="Orientation.Vertical" VerticalGap="12">
+                    <div class="ruth-page-header ruth-section-header">
+                        <div>
+                            <h2>Sections on "@SelectedPage.InternalName"</h2>
+                            <p class="ruth-muted-text">Add visual design blocks or live Ruth module blocks, reorder, and customize below.</p>
+                        </div>
+                    </div>
+
+                    <div class="ruth-inline-form-row">
+                        <label class="ruth-color-field" style="min-width: 240px;">
+                            <span>Block Type (Design &amp; Live Modules)</span>
+                            <select class="ruth-native-select" @bind="_addBlockTypeKey">
+                                @foreach (var group in GroupedBlockDescriptors)
+                                {
+                                    <optgroup label="@group.Key">
+                                        @foreach (var desc in group)
+                                        {
+                                            <option value="@desc.BlockKey">@desc.DisplayName</option>
+                                        }
+                                    </optgroup>
+                                }
+                            </select>
+                        </label>
+                        <label class="ruth-color-field" style="min-width: 130px;">
+                            <span>Zone</span>
+                            <select class="ruth-native-select" @bind="_addBlockZone">
+                                @foreach (var zone in ActiveZones)
+                                {
+                                    <option value="@zone">@zone</option>
+                                }
+                            </select>
+                        </label>
+                        <FluentTextInput @bind-Value="_addBlockName" Label="Section Label" />
+                        <FluentButton Appearance="ButtonAppearance.Primary" OnClick="@AddBlockAsync">
+                            + Add Section
+                        </FluentButton>
+                    </div>
+
+                    @if (Blocks.Count == 0)
+                    {
+                        <p class="ruth-cms-empty-note">No sections on this page yet. Choose a block above to add one.</p>
+                    }
+                    else
+                    {
+                        <div class="ruth-page-list">
+                            @foreach (var block in Blocks)
+                            {
+                                var isEditing = _editingBlockId == block.Id;
+                                <div class="ruth-page-list-row @(isEditing ? "ruth-page-list-row-active" : string.Empty)"
+                                     @key="block.Id">
+                                    <button type="button"
+                                            class="ruth-page-select-btn"
+                                            @onclick="@(() => _editingBlockId = block.Id)">
+                                        <strong>[@block.Zone] @block.Name</strong>
+                                        <span class="ruth-muted-text">@block.BlockTypeName</span>
+                                    </button>
+                                    <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="4">
+                                        <FluentButton Size="ButtonSize.Small"
+                                                      Appearance="ButtonAppearance.Outline"
+                                                      OnClick="@(() => MoveBlockAsync(block, -1))">
+                                            &uarr;
+                                        </FluentButton>
+                                        <FluentButton Size="ButtonSize.Small"
+                                                      Appearance="ButtonAppearance.Outline"
+                                                      OnClick="@(() => MoveBlockAsync(block, 1))">
+                                            &darr;
+                                        </FluentButton>
+                                        <FluentButton Size="ButtonSize.Small"
+                                                      Appearance="@(isEditing ? ButtonAppearance.Primary : ButtonAppearance.Outline)"
+                                                      OnClick="@(() => _editingBlockId = block.Id)">
+                                            Edit
+                                        </FluentButton>
+                                    </FluentStack>
+                                </div>
+                            }
+                        </div>
+                    }
+                </FluentStack>
+            </FluentCard>
+
+            @if (EditingBlock is not null)
+            {
+                <CmsBlockEditorPanel Block="@EditingBlock"
+                                     AvailableZones="@ActiveZones"
+                                     OnSaved="@HandleBlockSavedAsync" />
+            }
+        }
+    </FluentStack>
+
+    <FluentCard Padding="@Padding.All4" Class="ruth-live-preview-card">
+        <FluentStack Orientation="Orientation.Vertical" VerticalGap="10">
+            <div class="ruth-page-header ruth-section-header">
+                <div>
+                    <h2>Live Website Preview</h2>
+                    <small class="ruth-muted-text">@PreviewUrl</small>
+                </div>
+                <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="6" Wrap="true">
+                    <FluentButton Size="ButtonSize.Small"
+                                  Appearance="@(_viewport == "desktop" ? ButtonAppearance.Primary : ButtonAppearance.Outline)"
+                                  OnClick="@(() => _viewport = "desktop")">
+                        Desktop
+                    </FluentButton>
+                    <FluentButton Size="ButtonSize.Small"
+                                  Appearance="@(_viewport == "tablet" ? ButtonAppearance.Primary : ButtonAppearance.Outline)"
+                                  OnClick="@(() => _viewport = "tablet")">
+                        Tablet
+                    </FluentButton>
+                    <FluentButton Size="ButtonSize.Small"
+                                  Appearance="@(_viewport == "mobile" ? ButtonAppearance.Primary : ButtonAppearance.Outline)"
+                                  OnClick="@(() => _viewport = "mobile")">
+                        Mobile
+                    </FluentButton>
+                    <a href="@FullPreviewUrl" target="_blank" rel="noopener noreferrer" class="ruth-action-link">
+                        Open &#8599;
+                    </a>
+                </FluentStack>
+            </div>
+            <div class="ruth-iframe-stage">
+                <iframe title="Live CMS site preview"
+                        src="@IframePreviewUrl"
+                        class="ruth-preview-iframe ruth-preview-@_viewport"></iframe>
+            </div>
+        </FluentStack>
+    </FluentCard>
+</div>

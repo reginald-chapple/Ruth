@@ -14,6 +14,7 @@ internal sealed class GetCmsThemesQueryHandler(CmsDbContext db)
         CancellationToken cancellationToken = default
     )
     {
+        await CmsTenantSeedContributor.EnsureBuiltInThemesAsync(db, cancellationToken);
         var q = db.Themes.AsNoTracking();
         if (!query.IncludeInactive)
         {

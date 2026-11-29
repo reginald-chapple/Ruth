@@ -1,0 +1,244 @@
+@using Ruth.Modules.Cms.Contracts.Engine
+
+<PageTitle>@ResolvePageTitle()</PageTitle>
+
+<HeadContent>
+    @if (!string.IsNullOrWhiteSpace(EffectiveSeoDescription))
+    {
+        <meta name="description" content="@EffectiveSeoDescription" />
+        <meta property="og:description" content="@EffectiveSeoDescription" />
+    }
+    <meta property="og:title" content="@ResolvePageTitle()" />
+    @if (!string.IsNullOrWhiteSpace(Branding.OgImageUrl))
+    {
+        <meta property="og:image" content="@Branding.OgImageUrl" />
+    }
+    @if (!string.IsNullOrWhiteSpace(Branding.FaviconUrl))
+    {
+        <link rel="icon" href="@Branding.FaviconUrl" />
+    }
+</HeadContent>
+
+@if (ResolvedPage.Theme is not null)
+{
+    <style>@((MarkupString)ResolvedPage.Theme.RenderedCssBundle)</style>
+}
+
+<div class="cms-public-root @LayoutCssClass"
+     data-cms-site="@ResolvedPage.Site.Slug"
+     data-cms-layout="@ResolvedPage.Layout.FileName"
+     data-cms-mode="@(_isDarkMode ? "dark" : "light")">
+
+    @if (IsPreviewMode && !IsEmbeddedPreview)
+    {
+        <div class="cms-preview-bar">
+            <span>
+                Previewing <strong>@ResolvedPage.Site.Name</strong> &middot;
+                Page: <strong>@ResolvedPage.Page.PageTitle</strong>
+                (@(ResolvedPage.Page.IsPublished ? "Published" : "Draft")) &middot;
+                Theme: <strong>@(ResolvedPage.Theme?.Name ?? "Default")</strong>
+            </span>
+            <div style="display: flex; gap: 14px; align-items: center;">
+                <a href="/cms/sites">Edit in Site Studio</a>
+                <a href="/cms/themes">Customize Theme</a>
+            </div>
+        </div>
+    }
+
+    <CmsPublicHeader Site="@ResolvedPage.Site"
+                     Branding="@Branding"
+                     NavigationItems="@NavigationItems"
+                     MatchedRoute="@ResolvedPage.MatchedRoute"
+                     RouteBasePrefix="@RouteBasePrefix"
+                     IsEmbeddedPreview="@IsEmbeddedPreview"
+                     HeaderStyle="@HeaderStyle"
+                     ButtonStyle="@ButtonStyle"
+                     IsDarkMode="@_isDarkMode"
+                     OnToggleColorMode="@ToggleColorMode" />
+
+    <main class="cms-main">
+        <CmsZoneRenderer ZoneName="Hero"
+                         ZoneCssClass="cms-zone-hero"
+                         Blocks="@GetBlocks("Hero")"
+                         ResolvedPage="@ResolvedPage"
+                         RouteBasePrefix="@RouteBasePrefix"
+                         IsEmbeddedPreview="@IsEmbeddedPreview"
+                         ButtonStyle="@ButtonStyle" />
+
+        @if (IsSidebarLayout)
+        {
+            <div class="cms-container cms-layout-grid-sidebar">
+                <CmsZoneRenderer ZoneName="Main"
+                                 Blocks="@GetBlocks("Main")"
+                                 ResolvedPage="@ResolvedPage"
+                                 RouteBasePrefix="@RouteBasePrefix"
+                                 IsEmbeddedPreview="@IsEmbeddedPreview"
+                                 ButtonStyle="@ButtonStyle" />
+                <aside aria-label="Sidebar">
+                    <CmsZoneRenderer ZoneName="Sidebar"
+                                     Blocks="@GetBlocks("Sidebar")"
+                                     ResolvedPage="@ResolvedPage"
+                                     RouteBasePrefix="@RouteBasePrefix"
+                                     IsEmbeddedPreview="@IsEmbeddedPreview"
+                                     ButtonStyle="@ButtonStyle" />
+                </aside>
+            </div>
+        }
+        else if (IsArticleLayout)
+        {
+            <article class="cms-article-body">
+                <CmsZoneRenderer ZoneName="Main"
+                                 Blocks="@GetBlocks("Main")"
+                                 ResolvedPage="@ResolvedPage"
+                                 RouteBasePrefix="@RouteBasePrefix"
+                                 IsEmbeddedPreview="@IsEmbeddedPreview"
+                                 ButtonStyle="@ButtonStyle" />
+            </article>
+        }
+        else
+        {
+            <div class="cms-main-inner">
+                <div class="cms-container">
+                    <CmsZoneRenderer ZoneName="Main"
+                                     Blocks="@GetBlocks("Main")"
+                                     ResolvedPage="@ResolvedPage"
+                                     RouteBasePrefix="@RouteBasePrefix"
+                                     IsEmbeddedPreview="@IsEmbeddedPreview"
+                                     ButtonStyle="@ButtonStyle" />
+                </div>
+            </div>
+        }
+
+        @foreach (var extraZone in ExtraZones)
+        {
+            <div class="cms-container cms-section" @key="extraZone">
+                <CmsZoneRenderer ZoneName="@extraZone"
+                                 Blocks="@GetBlocks(extraZone)"
+                                 ResolvedPage="@ResolvedPage"
+                                 RouteBasePrefix="@RouteBasePrefix"
+                                 IsEmbeddedPreview="@IsEmbeddedPreview"
+                                 ButtonStyle="@ButtonStyle" />
+            </div>
+        }
+
+        @if (GetBlocks("Bottom").Count > 0)
+        {
+            <div class="cms-container cms-section">
+                <CmsZoneRenderer ZoneName="Bottom"
+                                 Blocks="@GetBlocks("Bottom")"
+                                 ResolvedPage="@ResolvedPage"
+                                 RouteBasePrefix="@RouteBasePrefix"
+                                 IsEmbeddedPreview="@IsEmbeddedPreview"
+                                 ButtonStyle="@ButtonStyle" />
+            </div>
+        }
+    </main>
+
+    <CmsPublicFooter Site="@ResolvedPage.Site"
+                     Branding="@Branding"
+                     NavigationItems="@NavigationItems"
+                     RouteBasePrefix="@RouteBasePrefix"
+                     IsEmbeddedPreview="@IsEmbeddedPreview"
+                     FooterStyle="@FooterStyle" />
+</div>
+
+@code {
+    private static readonly HashSet<string> _primaryZones = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Hero",
+        "Main",
+        "Sidebar",
+        "Bottom",
+    };
+
+    private bool _isDarkMode;
+    private Guid? _lastSiteId;
+
+    [Parameter, EditorRequired]
+    public ResolvedCmsPageResponse ResolvedPage { get; set; } = default!;
+
+    [Parameter]
+    public string? RouteBasePrefix { get; set; }
+
+    [Parameter]
+    public bool IsPreviewMode { get; set; }
+
+    [Parameter]
+    public bool IsEmbeddedPreview { get; set; }
+
+    private CmsSiteBrandingDto Branding =>
+        ResolvedPage.Branding ?? ResolvedPage.Site.Branding ?? CmsSiteBrandingDto.Empty;
+
+    private IReadOnlyList<CmsNavItemDto> NavigationItems =>
+        ResolvedPage.NavigationItems ?? [];
+
+    private string HeaderStyle => GetThemeToken("--cms-header-style", "glass");
+    private string FooterStyle => GetThemeToken("--cms-footer-style", "columns");
+    private string ButtonStyle => GetThemeToken("--cms-button-style", "rounded");
+
+    private string? EffectiveSeoDescription =>
+        !string.IsNullOrWhiteSpace(ResolvedPage.Page.Description)
+            ? ResolvedPage.Page.Description
+            : Branding.SeoDescription;
+
+    private bool IsSidebarLayout =>
+        string.Equals(ResolvedPage.Layout.FileName, "Sidebar", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(ResolvedPage.Layout.FileName, "Portal", StringComparison.OrdinalIgnoreCase)
+        || GetBlocks("Sidebar").Count > 0;
+
+    private bool IsArticleLayout =>
+        string.Equals(ResolvedPage.Layout.FileName, "Article", StringComparison.OrdinalIgnoreCase);
+
+    private string LayoutCssClass => ResolvedPage.Layout.FileName.ToLowerInvariant() switch
+    {
+        "landing" => "cms-layout-landing",
+        "article" => "cms-layout-article",
+        "portal" => "cms-layout-portal",
+        _ => "cms-layout-standard",
+    };
+
+    private IEnumerable<string> ExtraZones =>
+        ResolvedPage.Layout.Zones.Where(z => !_primaryZones.Contains(z) && GetBlocks(z).Count > 0);
+
+    protected override void OnParametersSet()
+    {
+        if (_lastSiteId != ResolvedPage.Site.Id)
+        {
+            _lastSiteId = ResolvedPage.Site.Id;
+            _isDarkMode = string.Equals(
+                Branding.DefaultColorMode,
+                "dark",
+                StringComparison.OrdinalIgnoreCase
+            );
+        }
+    }
+
+    private IReadOnlyList<CmsBlockResponse> GetBlocks(string zone)
+    {
+        return ResolvedPage.BlocksByZone.TryGetValue(zone, out var list) ? list : [];
+    }
+
+    private string GetThemeToken(string token, string fallback)
+    {
+        return ResolvedPage.Theme is not null
+            && ResolvedPage.Theme.CssCustomProperties.TryGetValue(token, out var val)
+            && !string.IsNullOrWhiteSpace(val)
+            ? val
+            : fallback;
+    }
+
+    private string ResolvePageTitle()
+    {
+        var pageTitle = string.IsNullOrWhiteSpace(ResolvedPage.Page.BrowserTitle)
+            ? ResolvedPage.Page.PageTitle
+            : ResolvedPage.Page.BrowserTitle;
+        return string.Equals(pageTitle, ResolvedPage.Site.Name, StringComparison.OrdinalIgnoreCase)
+            ? ResolvedPage.Site.Name
+            : $"{pageTitle} — {ResolvedPage.Site.Name}";
+    }
+
+    private void ToggleColorMode()
+    {
+        _isDarkMode = !_isDarkMode;
+    }
+}
