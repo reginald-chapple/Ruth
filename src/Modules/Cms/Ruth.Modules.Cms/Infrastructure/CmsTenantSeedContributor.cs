@@ -59,6 +59,13 @@ internal sealed class CmsTenantSeedContributor(CmsDbContext dbContext) : ITenant
             false
         ),
         (
+            "cms.accordion",
+            "Dynamic Accordion",
+            "Design",
+            "Collapsible accordion section with dynamically added, removed, and reordered items.",
+            false
+        ),
+        (
             "cms.contact-card",
             "Contact & Hours Card",
             "Design",

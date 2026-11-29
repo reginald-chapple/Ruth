@@ -1,90 +1,94 @@
 @using Ruth.Host.Components.Cms
+@using Ruth.Host.Components.Cms.Blocks
 @using Ruth.Modules.Cms.Contracts.Engine
 @inject RuthBlockComponentRegistry BlockRegistry
 @inject ICommandDispatcher CommandDispatcher
 @inject IQueryDispatcher QueryDispatcher
 
-<FluentCard Padding="@Padding.All4">
-    <FluentStack Orientation="Orientation.Vertical" VerticalGap="12">
-        <div class="ruth-page-header ruth-section-header">
-            <div>
-                <h3>Edit Section: @Block.Name</h3>
-                <small class="ruth-muted-text">@Block.BlockTypeName (@Block.BlockTypeKey) &middot; Zone: @Block.Zone</small>
-            </div>
-            <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="8">
-                <FluentButton Size="ButtonSize.Small"
-                              Appearance="ButtonAppearance.Primary"
-                              OnClick="@SaveBlockAsync">
-                    Save Section
-                </FluentButton>
-                <FluentButton Size="ButtonSize.Small"
-                              Appearance="ButtonAppearance.Outline"
-                              OnClick="@DeleteBlockAsync">
-                    Delete
-                </FluentButton>
-            </FluentStack>
+<div class="ruth-inspector-form">
+    <div class="ruth-inspector-meta">
+        <small class="ruth-muted-text">@Block.BlockTypeName (@Block.BlockTypeKey) &middot; Zone: @Block.Zone</small>
+        <div class="ruth-inspector-btn-row">
+            <FluentButton Size="ButtonSize.Small"
+                          Appearance="ButtonAppearance.Primary"
+                          OnClick="@SaveBlockAsync">
+                Save Section
+            </FluentButton>
+            <FluentButton Size="ButtonSize.Small"
+                          Appearance="ButtonAppearance.Outline"
+                          OnClick="@DeleteBlockAsync">
+                Delete
+            </FluentButton>
         </div>
+    </div>
 
-        <div class="ruth-inline-form-row">
-            <FluentTextInput @bind-Value="_name" Label="Section Name" />
-            <label class="ruth-color-field" style="min-width: 150px;">
-                <span>Layout Zone</span>
-                <select class="ruth-native-select" @bind="_zone">
-                    @foreach (var zone in AvailableZones)
-                    {
-                        <option value="@zone">@zone</option>
-                    }
-                </select>
-            </label>
-        </div>
+    <div class="ruth-inspector-field-stack">
+        <label class="ruth-color-field">
+            <span>Section Name</span>
+            <input type="text" class="ruth-native-input" @bind="_name" />
+        </label>
+
+        <label class="ruth-color-field">
+            <span>Layout Zone</span>
+            <select class="ruth-native-select" @bind="_zone">
+                @foreach (var zone in AvailableZones)
+                {
+                    <option value="@zone">@zone</option>
+                }
+            </select>
+        </label>
 
         @if (_descriptor?.SettingFields is { Count: > 0 } fields)
         {
-            <div class="ruth-block-fields-grid">
-                @foreach (var field in fields)
-                {
-                    var key = field.Key;
-                    var val = _settings.GetValueOrDefault(key) ?? string.Empty;
-                    <label class="ruth-color-field" @key="key">
-                        <span>@field.Label</span>
-                        @if (field.Options is { Count: > 0 } options)
-                        {
-                            <select class="ruth-native-select"
-                                    value="@val"
-                                    @onchange="@(e => _settings[key] = e.Value?.ToString() ?? string.Empty)">
-                                @foreach (var opt in options)
-                                {
-                                    <option value="@opt">@opt</option>
-                                }
-                            </select>
-                        }
-                        else if (field.IsMultiline)
-                        {
-                            <textarea class="ruth-native-textarea"
-                                      rows="3"
-                                      value="@val"
-                                      @onchange="@(e => _settings[key] = e.Value?.ToString() ?? string.Empty)"></textarea>
-                        }
-                        else
-                        {
-                            <input type="text"
-                                   class="ruth-native-input"
-                                   value="@val"
-                                   @onchange="@(e => _settings[key] = e.Value?.ToString() ?? string.Empty)" />
-                        }
-                    </label>
-                }
-            </div>
+            @foreach (var field in fields)
+            {
+                var key = field.Key;
+                var val = _settings.GetValueOrDefault(key) ?? string.Empty;
+                <label class="ruth-color-field" @key="key">
+                    <span>@field.Label</span>
+                    @if (field.Options is { Count: > 0 } options)
+                    {
+                        <select class="ruth-native-select"
+                                value="@val"
+                                @onchange="@(e => _settings[key] = e.Value?.ToString() ?? string.Empty)">
+                            @foreach (var opt in options)
+                            {
+                                <option value="@opt">@opt</option>
+                            }
+                        </select>
+                    }
+                    else if (field.IsMultiline)
+                    {
+                        <textarea class="ruth-native-textarea"
+                                  rows="3"
+                                  value="@val"
+                                  @onchange="@(e => _settings[key] = e.Value?.ToString() ?? string.Empty)"></textarea>
+                    }
+                    else
+                    {
+                        <input type="text"
+                               class="ruth-native-input"
+                               value="@val"
+                               @onchange="@(e => _settings[key] = e.Value?.ToString() ?? string.Empty)" />
+                    }
+                </label>
+            }
+        }
+
+        @if (IsAccordionBlock)
+        {
+            <CmsAccordionItemsEditor Items="@_accordionItems"
+                                     OnItemsChanged="@SyncAccordionItemsToSettings" />
         }
 
         @if (IsHtmlBlock)
         {
-            <div class="ruth-color-field">
+            <label class="ruth-color-field">
                 <span>Approved HTML / Safe Merge Markup</span>
                 <textarea class="ruth-native-textarea"
                           rows="6"
                           @bind="_htmlMarkup"></textarea>
-            </div>
+            </label>
             <div>
                 <FluentButton Size="ButtonSize.Small"
                               Appearance="ButtonAppearance.Primary"
@@ -93,14 +97,15 @@
                 </FluentButton>
             </div>
         }
-    </FluentStack>
-</FluentCard>
+    </div>
+</div>
 
 @code {
     private Guid _loadedBlockId;
     private string _name = string.Empty;
     private string _zone = "Main";
     private Dictionary<string, string?> _settings = new(StringComparer.OrdinalIgnoreCase);
+    private IList<CmsAccordionItem> _accordionItems = [];
     private string _htmlMarkup = string.Empty;
     private RuthBlockDescriptor? _descriptor;
 
@@ -115,6 +120,10 @@
 
     private bool IsHtmlBlock =>
         string.Equals(Block.BlockTypeKey, "cms.html-content", StringComparison.OrdinalIgnoreCase);
+
+    private bool IsAccordionBlock =>
+        string.Equals(Block.BlockTypeKey, "cms.accordion", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(Block.BlockTypeKey, "cms.faq-accordion", StringComparison.OrdinalIgnoreCase);
 
     protected override async Task OnParametersSetAsync()
     {
@@ -139,6 +148,16 @@
             }
         }
 
+        if (IsAccordionBlock)
+        {
+            _accordionItems = CmsAccordionItemCodec.ReadItems(_settings);
+            SyncAccordionItemsToSettings();
+        }
+        else
+        {
+            _accordionItems = [];
+        }
+
         if (IsHtmlBlock)
         {
             var versionsRes = await QueryDispatcher.QueryAsync<
@@ -153,6 +172,11 @@
 
     private async Task SaveBlockAsync()
     {
+        if (IsAccordionBlock)
+        {
+            SyncAccordionItemsToSettings();
+        }
+
         var res = await CommandDispatcher.SendAsync<UpdateCmsBlockCommand, CmsBlockResponse>(
             new UpdateCmsBlockCommand(
                 Block.Id,
@@ -181,6 +205,13 @@
             _htmlMarkup
         );
         await OnSaved.InvokeAsync((ok, message, false));
+    }
+
+    private void SyncAccordionItemsToSettings()
+    {
+        _settings[CmsAccordionItemCodec.ItemsJsonKey] = CmsAccordionItemCodec.SerializeItems(
+            [.. _accordionItems]
+        );
     }
 
     private async Task DeleteBlockAsync()

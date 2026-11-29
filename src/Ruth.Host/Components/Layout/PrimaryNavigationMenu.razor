@@ -1,3 +1,6 @@
+<div class="ruth-nav-shell"
+     @onpointerdown="MarkUserInteraction"
+     @onkeydown="MarkUserInteraction">
 <FluentNav aria-label="Primary navigation" UseSingleExpanded="true">
     <FluentNavItem Href="/dashboard"
                    Match="NavLinkMatch.All"
@@ -207,11 +210,13 @@
         <FluentNavItem Href="/admin/compliance">Compliance, Domains &amp; Go-Live</FluentNavItem>
     </FluentNavCategory>
 </FluentNav>
+</div>
 
 @code {
     private string? _expandedCategory;
     private string? _pendingExpandCategory;
     private bool _wasCollapsed;
+    private bool _hasUserInteractedWithRail;
 
     [Parameter]
     public bool IsCollapsed { get; set; }
@@ -225,6 +230,7 @@
         {
             _expandedCategory = null;
             _pendingExpandCategory = null;
+            _hasUserInteractedWithRail = false;
         }
 
         _wasCollapsed = IsCollapsed;
@@ -240,6 +246,14 @@
         }
     }
 
+    private void MarkUserInteraction()
+    {
+        if (IsCollapsed)
+        {
+            _hasUserInteractedWithRail = true;
+        }
+    }
+
     private bool IsCategoryExpanded(string categoryTitle)
     {
         return !IsCollapsed
@@ -248,16 +262,27 @@
 
     private async Task HandleCategoryExpandedChangedAsync(string categoryTitle, bool expanded)
     {
-        if (expanded)
+        if (IsCollapsed)
         {
-            if (IsCollapsed && OnRequestExpand.HasDelegate)
+            if (!_hasUserInteractedWithRail)
             {
                 _expandedCategory = null;
-                _pendingExpandCategory = categoryTitle;
-                await OnRequestExpand.InvokeAsync();
                 return;
             }
 
+            _hasUserInteractedWithRail = false;
+            _expandedCategory = null;
+            if (OnRequestExpand.HasDelegate)
+            {
+                _pendingExpandCategory = categoryTitle;
+                await OnRequestExpand.InvokeAsync();
+            }
+
+            return;
+        }
+
+        if (expanded)
+        {
             _expandedCategory = categoryTitle;
             return;
         }

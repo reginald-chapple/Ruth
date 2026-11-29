@@ -72,8 +72,19 @@ public sealed class RuthBlockComponentRegistry
             typeof(FaqAccordionCmsBlock),
             SupportsSiteContext: false,
             DefaultZone: "Bottom",
-            Description: "Expandable accessible FAQ list.",
+            Description: "Expandable accessible FAQ list with dynamic items.",
             SettingFields: CmsBlockSchemaCatalog.FaqFields
+        ),
+        ["cms.accordion"] = new(
+            "cms.accordion",
+            "Dynamic Accordion",
+            "Design",
+            RequiresInteractivity: false,
+            typeof(DynamicAccordionCmsBlock),
+            SupportsSiteContext: false,
+            DefaultZone: "Main",
+            Description: "Collapsible accordion where you can dynamically add, reorder, and remove items.",
+            SettingFields: CmsBlockSchemaCatalog.DynamicAccordionFields
         ),
         ["cms.contact-card"] = new(
             "cms.contact-card",

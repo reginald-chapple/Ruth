@@ -99,29 +99,13 @@ internal static class CmsBlockSchemaCatalog
     ];
 
     public static IReadOnlyList<CmsBlockSettingField> FaqFields { get; } =
+    [new("Heading", "Heading", "Frequently Asked Questions")];
+
+    public static IReadOnlyList<CmsBlockSettingField> DynamicAccordionFields { get; } =
     [
-        new("Heading", "Heading", "Frequently Asked Questions"),
-        new("Q1", "Question 1", "Are gifts tax-deductible?"),
-        new(
-            "A1",
-            "Answer 1",
-            "Yes, charitable contributions receive official tax statements.",
-            IsMultiline: true
-        ),
-        new("Q2", "Question 2", "How can I volunteer?"),
-        new(
-            "A2",
-            "Answer 2",
-            "Browse open teams on our Connect page to sign up.",
-            IsMultiline: true
-        ),
-        new("Q3", "Question 3", "Where do events take place?"),
-        new(
-            "A3",
-            "Answer 3",
-            "Each event listing includes location details and online RSVP.",
-            IsMultiline: true
-        ),
+        new("Heading", "Section Heading", "Details & Resources"),
+        new("Subheading", "Section Subheading", ""),
+        new("ExpandFirst", "Expand First Item by Default", "true", Options: ["true", "false"]),
     ];
 
     public static IReadOnlyList<CmsBlockSettingField> ContactCardFields { get; } =

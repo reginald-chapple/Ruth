@@ -196,6 +196,39 @@ public sealed class BlazorShellIntegrationTests
         Assert.Equal("cms", cmsGuide.Key);
     }
 
+    [Fact]
+    public async Task MainLayout_OnNestedCategoryRoute_StartsCollapsedInIconRail()
+    {
+        var jsRuntime = new BlazorTestDoubles.RecordingJsRuntime();
+        await using var services = CreateBlazorTestServiceProvider(
+            jsRuntime,
+            initialUri: "http://localhost/cms/sites"
+        );
+        await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
+        MainLayout? capturedLayout = null;
+
+        var html = await renderer.Dispatcher.InvokeAsync(async () =>
+        {
+            var host = await renderer.RenderComponentAsync<BlazorTestDoubles.MainLayoutTestHost>(
+                ParameterView.FromDictionary(
+                    new Dictionary<string, object?>(StringComparer.Ordinal)
+                    {
+                        [nameof(BlazorTestDoubles.MainLayoutTestHost.Body)] = (RenderFragment)(
+                            static builder => builder.AddContent(0, "CMS Sites")
+                        ),
+                        [nameof(BlazorTestDoubles.MainLayoutTestHost.OnLayoutCaptured)] =
+                            (Action<MainLayout>)(layout => capturedLayout = layout),
+                    }
+                )
+            );
+            return host.ToHtmlString();
+        });
+
+        Assert.True(capturedLayout!.IsSidebarCollapsed);
+        Assert.Contains("ruth-nav-rail", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("ruth-nav-expanded", html, StringComparison.Ordinal);
+    }
+
     private static async Task<(
         HtmlRootComponent Host,
         MainLayout Layout,
@@ -240,14 +273,17 @@ public sealed class BlazorShellIntegrationTests
     }
 
     private static ServiceProvider CreateBlazorTestServiceProvider(
-        BlazorTestDoubles.RecordingJsRuntime jsRuntime
+        BlazorTestDoubles.RecordingJsRuntime jsRuntime,
+        string initialUri = "http://localhost/"
     )
     {
         var services = new ServiceCollection();
         _ = services.AddLogging();
         _ = services.AddFluentUIComponents();
         _ = services.AddSingleton<IJSRuntime>(jsRuntime);
-        _ = services.AddSingleton<NavigationManager>(new BlazorTestDoubles.TestNavigationManager());
+        _ = services.AddSingleton<NavigationManager>(
+            new BlazorTestDoubles.TestNavigationManager(initialUri)
+        );
         _ = services.AddSingleton<IErrorBoundaryLogger>(
             new BlazorTestDoubles.TestErrorBoundaryLogger()
         );

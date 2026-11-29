@@ -3,14 +3,14 @@
 
 <PageTitle>Sites &amp; Visual Page Builder</PageTitle>
 
-<div class="ruth-page-header">
+<div class="ruth-studio-header">
     <div>
-        <h1>Sites &amp; Visual Page Builder</h1>
+        <h1>Sites &amp; Page Builder</h1>
         <p class="ruth-muted-text">
-            Launch a complete multi-page public website, compose sections visually with Design &amp; Live Module blocks, customize branding, and manage ShortLinks &amp; QR codes.
+            Edit pages and sections in the left inspector and watch your live site update immediately on the right.
         </p>
     </div>
-    <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="8" Wrap="true">
+    <div class="ruth-studio-header-actions">
         <a href="/cms/themes" class="ruth-action-link">Theme Studio</a>
         @if (SelectedSite is not null)
         {
@@ -21,93 +21,90 @@
                 Open Live Site &#8599;
             </a>
         }
-        <FluentButton Appearance="ButtonAppearance.Outline" OnClick="@ReloadAsync">Refresh</FluentButton>
-    </FluentStack>
+        <FluentButton Size="ButtonSize.Small" Appearance="ButtonAppearance.Outline" OnClick="@ReloadAsync">
+            Refresh
+        </FluentButton>
+    </div>
 </div>
 
 @if (!string.IsNullOrWhiteSpace(_statusMessage))
 {
-    <FluentMessageBar Intent="@(_isError ? MessageBarIntent.Error : MessageBarIntent.Success)"
-                      AllowDismiss="true">
-        @_statusMessage
-    </FluentMessageBar>
+    <div style="margin-bottom: 0.75rem;">
+        <FluentMessageBar Intent="@(_isError ? MessageBarIntent.Error : MessageBarIntent.Success)"
+                          AllowDismiss="true">
+            @_statusMessage
+        </FluentMessageBar>
+    </div>
 }
 
-<FluentStack Orientation="Orientation.Vertical" VerticalGap="16">
-    @if (_sites.Count > 0)
-    {
-        <FluentCard Padding="@Padding.All3">
-            <FluentStack Orientation="Orientation.Horizontal"
-                         HorizontalGap="12"
-                         VerticalAlignment="VerticalAlignment.Center"
-                         Wrap="true">
-                <label class="ruth-color-field" style="min-width: 240px;">
-                    <span>Active Website</span>
-                    <select class="ruth-native-select"
-                            value="@(_selectedSiteId?.ToString("D") ?? string.Empty)"
-                            @onchange="OnSiteDropdownChangedAsync">
-                        @foreach (var site in _sites)
-                        {
-                            var rootTag = site.Branding?.ServeAtRoot == true ? " · Root /" : string.Empty;
-                            <option value="@site.Id">@site.Name (@site.Slug@rootTag)</option>
-                        }
-                    </select>
-                </label>
+@if (_sites.Count > 0)
+{
+    <div class="ruth-studio-toolbar">
+        <label class="ruth-studio-site-picker">
+            <span>Site</span>
+            <select class="ruth-native-select"
+                    value="@(_selectedSiteId?.ToString("D") ?? string.Empty)"
+                    @onchange="OnSiteDropdownChangedAsync">
+                @foreach (var site in _sites)
+                {
+                    var rootTag = site.Branding?.ServeAtRoot == true ? " · Root /" : string.Empty;
+                    <option value="@site.Id">@site.Name (@site.Slug@rootTag)</option>
+                }
+            </select>
+        </label>
 
-                <div class="ruth-studio-tabs" role="tablist">
-                    <FluentButton Size="ButtonSize.Small"
-                                  Appearance="@(_activeTab == "composer" ? ButtonAppearance.Primary : ButtonAppearance.Outline)"
-                                  OnClick="@(() => _activeTab = "composer")">
-                        Pages &amp; Visual Composer
-                    </FluentButton>
-                    <FluentButton Size="ButtonSize.Small"
-                                  Appearance="@(_activeTab == "branding" ? ButtonAppearance.Primary : ButtonAppearance.Outline)"
-                                  OnClick="@(() => _activeTab = "branding")">
-                        Brand, Theme &amp; Domains
-                    </FluentButton>
-                    <FluentButton Size="ButtonSize.Small"
-                                  Appearance="@(_activeTab == "shortlinks" ? ButtonAppearance.Primary : ButtonAppearance.Outline)"
-                                  OnClick="@(() => _activeTab = "shortlinks")">
-                        ShortLinks &amp; QR
-                    </FluentButton>
-                    <FluentButton Size="ButtonSize.Small"
-                                  Appearance="@(_activeTab == "starter" ? ButtonAppearance.Primary : ButtonAppearance.Outline)"
-                                  OnClick="@(() => _activeTab = "starter")">
-                        + Launch New Site
-                    </FluentButton>
-                </div>
-            </FluentStack>
-        </FluentCard>
-    }
+        <div class="ruth-studio-tabs" role="tablist">
+            <FluentButton Size="ButtonSize.Small"
+                          Appearance="@(_activeTab == "composer" ? ButtonAppearance.Primary : ButtonAppearance.Outline)"
+                          OnClick="@(() => _activeTab = "composer")">
+                Pages &amp; Preview
+            </FluentButton>
+            <FluentButton Size="ButtonSize.Small"
+                          Appearance="@(_activeTab == "branding" ? ButtonAppearance.Primary : ButtonAppearance.Outline)"
+                          OnClick="@(() => _activeTab = "branding")">
+                Brand, Theme &amp; Domains
+            </FluentButton>
+            <FluentButton Size="ButtonSize.Small"
+                          Appearance="@(_activeTab == "shortlinks" ? ButtonAppearance.Primary : ButtonAppearance.Outline)"
+                          OnClick="@(() => _activeTab = "shortlinks")">
+                ShortLinks &amp; QR
+            </FluentButton>
+            <FluentButton Size="ButtonSize.Small"
+                          Appearance="@(_activeTab == "starter" ? ButtonAppearance.Primary : ButtonAppearance.Outline)"
+                          OnClick="@(() => _activeTab = "starter")">
+                + New Site
+            </FluentButton>
+        </div>
+    </div>
+}
 
-    @if (_sites.Count == 0 || _activeTab == "starter")
+@if (_sites.Count == 0 || _activeTab == "starter")
+{
+    <CmsStarterSitePanel Themes="@_themes" OnProvisioned="@HandleStarterProvisionedAsync" />
+}
+else if (SelectedSite is { } activeSite)
+{
+    @if (_activeTab == "composer")
     {
-        <CmsStarterSitePanel Themes="@_themes" OnProvisioned="@HandleStarterProvisionedAsync" />
+        <CmsPageComposerPanel Site="@activeSite"
+                              Layouts="@_layouts"
+                              Pages="@_pages"
+                              SelectedPageId="@_selectedPageId"
+                              Blocks="@_blocks"
+                              PreviewVersion="@_previewVersion"
+                              OnSelectPage="@SelectPageAsync"
+                              OnMutated="@HandleMutatedAsync" />
     }
-    else if (SelectedSite is { } activeSite)
+    else if (_activeTab == "branding")
     {
-        @if (_activeTab == "composer")
-        {
-            <CmsPageComposerPanel Site="@activeSite"
-                                  Layouts="@_layouts"
-                                  Pages="@_pages"
-                                  SelectedPageId="@_selectedPageId"
-                                  Blocks="@_blocks"
-                                  PreviewVersion="@_previewVersion"
-                                  OnSelectPage="@SelectPageAsync"
-                                  OnMutated="@HandleMutatedAsync" />
-        }
-        else if (_activeTab == "branding")
-        {
-            <CmsSiteBrandingPanel Site="@activeSite"
-                                  Themes="@_themes"
-                                  OnUpdated="@HandleMutatedAsync" />
-        }
-        else if (_activeTab == "shortlinks")
-        {
-            <CmsShortLinksPanel Site="@activeSite"
-                                ShortLinks="@_shortLinks"
-                                OnChanged="@HandleMutatedAsync" />
-        }
+        <CmsSiteBrandingPanel Site="@activeSite"
+                              Themes="@_themes"
+                              OnUpdated="@HandleMutatedAsync" />
     }
-</FluentStack>
+    else if (_activeTab == "shortlinks")
+    {
+        <CmsShortLinksPanel Site="@activeSite"
+                            ShortLinks="@_shortLinks"
+                            OnChanged="@HandleMutatedAsync" />
+    }
+}

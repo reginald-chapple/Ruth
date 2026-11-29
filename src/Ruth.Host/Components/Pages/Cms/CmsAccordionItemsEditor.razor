@@ -1,0 +1,129 @@
+@using Ruth.Host.Components.Cms.Blocks
+
+<div class="ruth-accordion-items-editor">
+    <div class="ruth-inspector-toolbar">
+        <strong>Accordion Items (@Items.Count)</strong>
+        <FluentButton Size="ButtonSize.Small"
+                      Appearance="ButtonAppearance.Outline"
+                      OnClick="@AddItemAsync">
+            + Add Item
+        </FluentButton>
+    </div>
+
+    @if (Items.Count == 0)
+    {
+        <p class="ruth-muted-text">No items yet. Click <strong>+ Add Item</strong> to create one.</p>
+    }
+    else
+    {
+        @for (var i = 0; i < Items.Count; i++)
+        {
+            var index = i;
+            var item = Items[index];
+            <div class="ruth-accordion-item-editor" @key="index">
+                <div class="ruth-inspector-toolbar">
+                    <span class="ruth-muted-text">Item @(index + 1)</span>
+                    <div class="ruth-inspector-btn-row">
+                        <FluentButton Size="ButtonSize.Small"
+                                      Appearance="ButtonAppearance.Outline"
+                                      Disabled="@(index == 0)"
+                                      Title="Move item up"
+                                      OnClick="@(() => MoveItemAsync(index, -1))">
+                            &uarr;
+                        </FluentButton>
+                        <FluentButton Size="ButtonSize.Small"
+                                      Appearance="ButtonAppearance.Outline"
+                                      Disabled="@(index == Items.Count - 1)"
+                                      Title="Move item down"
+                                      OnClick="@(() => MoveItemAsync(index, 1))">
+                            &darr;
+                        </FluentButton>
+                        <FluentButton Size="ButtonSize.Small"
+                                      Appearance="ButtonAppearance.Outline"
+                                      Title="Remove item"
+                                      OnClick="@(() => RemoveItemAsync(index))">
+                            Remove
+                        </FluentButton>
+                    </div>
+                </div>
+
+                <label class="ruth-color-field">
+                    <span>Heading / Question</span>
+                    <input type="text"
+                           class="ruth-native-input"
+                           value="@item.Title"
+                           @onchange="@(e => UpdateTitleAsync(index, e.Value?.ToString() ?? string.Empty))" />
+                </label>
+
+                <label class="ruth-color-field">
+                    <span>Body / Answer</span>
+                    <textarea class="ruth-native-textarea"
+                              rows="2"
+                              value="@item.Content"
+                              @onchange="@(e => UpdateContentAsync(index, e.Value?.ToString() ?? string.Empty))"></textarea>
+                </label>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public IList<CmsAccordionItem> Items { get; set; } = [];
+
+    [Parameter]
+    public EventCallback OnItemsChanged { get; set; }
+
+    private async Task AddItemAsync()
+    {
+        Items.Add(
+            new CmsAccordionItem
+            {
+                Title = $"Accordion Item {Items.Count + 1}",
+                Content = "Enter the collapsible content for this item.",
+            }
+        );
+        await OnItemsChanged.InvokeAsync();
+    }
+
+    private async Task RemoveItemAsync(int index)
+    {
+        if (index < 0 || index >= Items.Count)
+        {
+            return;
+        }
+
+        Items.RemoveAt(index);
+        await OnItemsChanged.InvokeAsync();
+    }
+
+    private async Task MoveItemAsync(int index, int delta)
+    {
+        var next = index + delta;
+        if (index < 0 || index >= Items.Count || next < 0 || next >= Items.Count)
+        {
+            return;
+        }
+
+        (Items[index], Items[next]) = (Items[next], Items[index]);
+        await OnItemsChanged.InvokeAsync();
+    }
+
+    private async Task UpdateTitleAsync(int index, string value)
+    {
+        if (index >= 0 && index < Items.Count)
+        {
+            Items[index].Title = value;
+            await OnItemsChanged.InvokeAsync();
+        }
+    }
+
+    private async Task UpdateContentAsync(int index, string value)
+    {
+        if (index >= 0 && index < Items.Count)
+        {
+            Items[index].Content = value;
+            await OnItemsChanged.InvokeAsync();
+        }
+    }
+}

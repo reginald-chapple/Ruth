@@ -26,6 +26,9 @@ public sealed partial class CmsPageComposerPanel : ComponentBase
     private string _addBlockName = "New Section";
     private Guid? _editingBlockId;
     private string _viewport = "desktop";
+    private bool _pagesOpen = true;
+    private bool _blocksOpen = true;
+    private bool _editorOpen = true;
 
     [Inject]
     private ICommandDispatcher CommandDispatcher { get; set; } = default!;
@@ -127,6 +130,17 @@ public sealed partial class CmsPageComposerPanel : ComponentBase
     private void ToggleNewPageForm()
     {
         _showNewPageForm = !_showNewPageForm;
+    }
+
+    private void SetViewport(string viewport)
+    {
+        _viewport = viewport;
+    }
+
+    private void SelectBlockForEditing(Guid blockId)
+    {
+        _editingBlockId = blockId;
+        _editorOpen = true;
     }
 
     private async Task CreatePageAsync()

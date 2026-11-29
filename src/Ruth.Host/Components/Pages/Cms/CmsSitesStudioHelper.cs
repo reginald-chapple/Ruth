@@ -1,5 +1,6 @@
 using System.Globalization;
 using Ruth.Host.Components.Cms;
+using Ruth.Host.Components.Cms.Blocks;
 using Ruth.Modules.Cms.Contracts.Engine;
 using Ruth.SharedKernel.Messaging;
 
@@ -98,6 +99,16 @@ internal static class CmsSitesStudioHelper
                     defaults[f.Key] = f.DefaultValue;
                 }
             }
+        }
+
+        if (
+            string.Equals(blockTypeKey, "cms.accordion", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(blockTypeKey, "cms.faq-accordion", StringComparison.OrdinalIgnoreCase)
+        )
+        {
+            defaults[CmsAccordionItemCodec.ItemsJsonKey] = CmsAccordionItemCodec.SerializeItems([
+                .. CmsAccordionItemCodec.CreateStarterItems(),
+            ]);
         }
 
         var res = await commands.SendAsync<CreateCmsBlockCommand, CmsBlockResponse>(

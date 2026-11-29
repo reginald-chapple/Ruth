@@ -76,9 +76,9 @@ internal static class BlazorTestDoubles
 
     internal sealed class TestNavigationManager : NavigationManager
     {
-        public TestNavigationManager()
+        public TestNavigationManager(string initialUri = "http://localhost/")
         {
-            Initialize("http://localhost/", "http://localhost/");
+            Initialize("http://localhost/", initialUri);
         }
 
         public List<string> NavigatedUris { get; } = [];

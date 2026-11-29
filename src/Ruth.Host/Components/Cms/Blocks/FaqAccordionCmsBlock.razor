@@ -9,23 +9,34 @@
         </div>
     }
 
-    <div class="cms-faq-list">
-        @foreach (var item in Questions)
-        {
-            <details class="cms-faq-item" @key="item.Question">
-                <summary>
-                    <span>@item.Question</span>
-                    <span aria-hidden="true">+</span>
-                </summary>
-                <p>@item.Answer</p>
-            </details>
-        }
-    </div>
+    @if (Items.Count == 0)
+    {
+        <div class="cms-empty-panel">
+            No FAQ items yet. Add accordion items in the Site Builder inspector.
+        </div>
+    }
+    else
+    {
+        <div class="cms-faq-list">
+            @for (var i = 0; i < Items.Count; i++)
+            {
+                var item = Items[i];
+                <details class="cms-faq-item" @key="i">
+                    <summary>
+                        <span>@item.Title</span>
+                        <span aria-hidden="true">+</span>
+                    </summary>
+                    @if (!string.IsNullOrWhiteSpace(item.Content))
+                    {
+                        <p>@item.Content</p>
+                    }
+                </details>
+            }
+        </div>
+    }
 </section>
 
 @code {
-    private sealed record FaqEntry(string Question, string Answer);
-
     public string BlockKey => "cms.faq-accordion";
     public string DisplayName => "FAQ Accordion";
     public string Category => "Design";
@@ -37,24 +48,11 @@
 
     private string? Heading => GetSetting("Heading");
 
-    private IReadOnlyList<FaqEntry> Questions
-    {
-        get
-        {
-            List<FaqEntry> list = [];
-            for (var i = 1; i <= 5; i++)
-            {
-                var q = GetSetting($"Q{i}");
-                var a = GetSetting($"A{i}");
-                if (!string.IsNullOrWhiteSpace(q) && !string.IsNullOrWhiteSpace(a))
-                {
-                    list.Add(new FaqEntry(q, a));
-                }
-            }
-
-            return list;
-        }
-    }
+    private IReadOnlyList<CmsAccordionItem> Items =>
+        CmsAccordionItemCodec
+            .ReadItems(Block.Settings)
+            .Where(static i => !string.IsNullOrWhiteSpace(i.Title))
+            .ToList();
 
     private string? GetSetting(string key) =>
         Block.Settings.TryGetValue(key, out var val) && !string.IsNullOrWhiteSpace(val) ? val : null;

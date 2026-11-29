@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Ruth.Host.Components.Cms;
+using Ruth.Host.Components.Cms.Blocks;
 using Ruth.Host.IntegrationTests.Fixtures;
 using Ruth.Modules.Cms.Contracts.Engine;
 using Xunit;
@@ -47,6 +48,8 @@ public sealed class CmsPublicSiteAndThemeStudioIntegrationTests
 
         Assert.True(registry.TryGetDescriptor("cms.hero", out var hero));
         Assert.NotNull(hero?.SettingFields);
+        Assert.True(registry.TryGetDescriptor("cms.accordion", out var accordion));
+        Assert.NotNull(accordion?.SettingFields);
         Assert.True(registry.TryGetDescriptor("events.upcoming-events", out _));
         Assert.True(registry.TryGetDescriptor("finance.giving-campaigns", out _));
         Assert.True(registry.TryGetDescriptor("groups.group-finder", out _));
@@ -108,6 +111,55 @@ public sealed class CmsPublicSiteAndThemeStudioIntegrationTests
             await dashboard.Content.ReadAsStringAsync(),
             StringComparison.OrdinalIgnoreCase
         );
+    }
+
+    [Fact]
+    public async Task DynamicAccordion_SupportsAddingRemovingAndRenderingItems()
+    {
+        var items = CmsAccordionItemCodec.CreateStarterItems();
+        items.Add(new CmsAccordionItem { Title = "Parking Info", Content = "Free lot on Elm St." });
+        items.RemoveAt(0);
+        var serialized = CmsAccordionItemCodec.SerializeItems([.. items]);
+
+        var settings = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Heading"] = "Visitor Info",
+            ["ExpandFirst"] = "true",
+            [CmsAccordionItemCodec.ItemsJsonKey] = serialized,
+        };
+        var readBack = CmsAccordionItemCodec.ReadItems(settings);
+        Assert.Equal(2, readBack.Count);
+        Assert.Equal("Parking Info", readBack[1].Title);
+
+        var block = BuildSampleBlock(
+            Guid.CreateVersion7(),
+            "cms.accordion",
+            "Dynamic Accordion",
+            "Main",
+            "Visitor Accordion",
+            settings
+        );
+
+        var services = new ServiceCollection();
+        await using var sp = services.BuildServiceProvider();
+        await using var renderer = new HtmlRenderer(sp, NullLoggerFactory.Instance);
+        var html = await renderer.Dispatcher.InvokeAsync(async () =>
+        {
+            var output = await renderer.RenderComponentAsync<DynamicAccordionCmsBlock>(
+                ParameterView.FromDictionary(
+                    new Dictionary<string, object?>(StringComparer.Ordinal)
+                    {
+                        [nameof(DynamicAccordionCmsBlock.Block)] = block,
+                    }
+                )
+            );
+            return output.ToHtmlString();
+        });
+
+        Assert.Contains("Visitor Info", html, StringComparison.Ordinal);
+        Assert.Contains("Parking Info", html, StringComparison.Ordinal);
+        Assert.Contains("Free lot on Elm St.", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("First accordion item", html, StringComparison.Ordinal);
     }
 
     private static ResolvedCmsPageResponse BuildSampleResolvedPage()
